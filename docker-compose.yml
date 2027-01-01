@@ -1,0 +1,14 @@
+services:
+  wonky-toast:
+    build: .
+    container_name: wonky-toast
+    ports:
+      - "${PORT:-4242}:4242"   # change the first number if 4242 is taken
+    volumes:
+      - toast-data:/app/data   # keeps your family words
+    # Only needed behind a reverse proxy, e.g. https://toast.example.com
+    # environment:
+    #   PUBLIC_URL: https://toast.example.com
+    restart: unless-stopped
+volumes:
+  toast-data:

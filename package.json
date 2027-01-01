@@ -1,0 +1,19 @@
+{
+  "name": "wonky-toast",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "description": "A daft drawing-and-guessing party game for the telly and everyone's phones",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/rules.js && node test/game.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.4"
+  }
+}

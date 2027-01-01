@@ -1,0 +1,55 @@
+// Plays a whole game over the network with the clock running fast.
+const { spawn } = require('child_process'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
+const WebSocket = require('ws');
+const PORT = 4399, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'toast-'));
+const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, SPEED: '40', DATA_DIR: dir }, stdio: ['ignore', 'pipe', 'inherit'] });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (f, what) => { for (let i = 0; i < 400; i++) { if (f()) return; await sleep(10); } throw new Error('Timed out: ' + what); };
+function client(first) {
+  const c = { s: null, strokes: null, msgs: [] };
+  c.ws = new WebSocket('ws://localhost:' + PORT);
+  c.send = m => c.ws.send(JSON.stringify(m));
+  c.ws.on('open', () => c.send(first));
+  c.ws.on('message', d => { const m = JSON.parse(d); c.msgs.push(m); if (m.t === 'state') c.s = m; if (m.t === 'you') c.token = m.token; if (m.t === 'canvas') c.strokes = m.strokes; });
+  return c;
+}
+const ICONS = ['toaster', 'teabag', 'sock'], COL = ['#FF5C8A', '#FF7A3D', '#FFC928'];
+(async () => {
+  await new Promise(r => srv.stdout.once('data', r));
+  const tv = client({ t: 'tv' }), ps = [];
+  for (let i = 0; i < 3; i++) { const c = client({ t: 'hello' }); await until(() => c.s, 'hello'); c.send({ t: 'join', name: 'P' + i, icon: ICONS[i], colour: COL[i] }); await until(() => c.s.me, 'join'); ps.push(c); }
+  const dup = client({ t: 'hello' }); await until(() => dup.s, 'dup'); dup.send({ t: 'join', name: 'P1', icon: 'egg', colour: '#2FCB7A' });
+  await until(() => dup.msgs.some(m => m.t === 'nope'), 'duplicate name refused'); dup.ws.close();
+  ps[1].send({ t: 'start' }); await sleep(50); assert.strictEqual(tv.s.phase, 'lobby', 'only the host can start');
+  ps[0].send({ t: 'set', rounds: 1, last: 30 }); ps[0].send({ t: 'start' });
+  const art = () => ps.find(p => p.s.me === p.s.artist);
+  // closing the page and coming back from a blank phone
+  const lostId = ps[0].s.me; ps[0].ws.close(); await until(() => !tv.s.players.find(p => p.id === lostId).on, 'shown as away');
+  const cheek = client({ t: 'hello' }); await until(() => cheek.s, 'cheek'); cheek.send({ t: 'claim', id: ps[1].s.me }); await until(() => cheek.msgs.some(m => m.t === 'nope'), 'cannot claim someone who is playing'); cheek.ws.close();
+  ps[0] = client({ t: 'hello' }); await until(() => ps[0].s, 'blank phone'); ps[0].send({ t: 'claim', id: lostId }); await until(() => ps[0].s.me === lostId, 'claimed');
+  assert(tv.s.players.find(p => p.id === lostId).host, 'host gets the job back');
+  // turn 1: normal, with the artist dropping out and coming back
+  await until(() => tv.s.phase === 'pick', 'pick'); let a = art();
+  assert(!tv.s.choices && ps.filter(p => p !== a).every(p => !p.s.choices), 'choices stay private');
+  a.send({ t: 'choose', i: 0 }); await until(() => a.s.phase === 'draw' && tv.s.phase === 'draw', 'draw');
+  const word = a.s.word; assert(word && !tv.s.word && ps.filter(p => p !== a).every(p => !p.s.word), 'word stays secret');
+  a.send({ t: 'pts', start: true, c: '#FF3344', w: 20, p: [1, 2, 3000, -4] }); await until(() => tv.msgs.some(m => m.t === 'pts'), 'strokes reach the telly');
+  assert.deepStrictEqual(tv.msgs.find(m => m.t === 'pts').p, [1, 2, 1000, 0]);
+  a.ws.close(); const back = client({ t: 'hello', token: a.token }); ps[ps.indexOf(a)] = back;
+  await until(() => back.s && back.s.word === word && back.strokes.length === 1, 'artist gets word and drawing back');
+  back.send({ t: 'guess', text: word }); await sleep(40); assert.strictEqual(tv.s.players.find(p => p.id === back.s.me).score, 0, 'artist cannot guess');
+  for (const p of ps) if (p !== back) p.send({ t: 'guess', text: word });
+  await until(() => tv.s.phase === 'reveal', 'everyone got it'); assert.strictEqual(tv.s.word, word);
+  assert(tv.s.players.every(p => p.gain > 0), 'everyone scored');
+  // turn 2: nobody does anything, clocks run the show
+  const first = tv.s.artist; await until(() => tv.s.phase === 'pick' && tv.s.artist !== first, 'auto next');
+  await until(() => tv.s.phase === 'draw', 'auto pick'); await until(() => tv.s.phase === 'last', 'auto last call');
+  assert(/[a-z]/.test(tv.s.blanks), 'hint letter shown'); await until(() => tv.s.phase === 'reveal', 'time up');
+  assert(tv.s.burnt && tv.s.players.every(p => !p.gain), 'burnt when nobody gets it');
+  // turn 3: artist leaves for good
+  const second = tv.s.artist; await until(() => tv.s.phase === 'pick' && tv.s.artist !== second, 'third turn');
+  a = art(); a.ws.close(); await until(() => tv.s.phase === 'final', 'finishes without them');
+  await until(() => tv.msgs.some(m => m.t === 'gallery' && m.items.length === 1), 'gallery');
+  tv.ws.send('rubbish'); tv.ws.send('null'); tv.ws.send('{"t":"set"}'); await sleep(50); assert.strictEqual(srv.exitCode, null, 'still running');
+  console.log('game: all good'); srv.kill(); process.exit(0);
+})().catch(e => { console.error(e); srv.kill(); process.exit(1); });

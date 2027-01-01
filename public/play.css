@@ -1,0 +1,93 @@
+@font-face { font-family: Mochiy; src: url(/fonts/mochiy.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Rounded; src: url(/fonts/rounded.woff2) format('woff2'); font-weight: 800; font-display: swap; }
+:root { --ink: #2A1238; --me: #FFC928; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html { overscroll-behavior: none; background: var(--me); -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior: none; font: 800 17px/1.4 Rounded, sans-serif; color: var(--ink); background: var(--me); min-height: 100vh; min-height: 100dvh; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+main { max-width: 560px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); }
+section { display: none; }
+body.wait #wait, body.join #join, body.lobby #lobby, body.pick #pick, body.draw #draw, body.guess #guess, body.idle #idle { display: block; }
+.chara { display: block; width: 100%; overflow: visible; }
+h1, h2, .big, button, summary, .bar strong, .secs { font-family: Mochiy, sans-serif; font-weight: 400; }
+h1 { font-size: 40px; line-height: 1; text-align: center; transform: rotate(-3deg); margin: 8px 0 0; }
+h2 { font-size: 20px; margin: 22px 0 10px; }
+.big { font-size: 27px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+button, input, textarea, summary { font-size: 18px; color: var(--ink); border: 4px solid var(--ink); border-radius: 16px; background: #fff; }
+button { padding: 11px 16px 13px; cursor: pointer; }
+button:active { transform: translateY(3px); }
+button:disabled { opacity: .5; }
+:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+input, textarea { width: 100%; padding: 12px 14px; font-family: Rounded, sans-serif; font-weight: 800; font-size: 20px; user-select: text; -webkit-user-select: text; }
+.go { width: 100%; font-size: 23px; padding: 16px; background: var(--ink); color: #fff; margin-top: 22px; }
+.quiet { display: block; margin: 26px auto 0; background: none; border: 0; text-decoration: underline; font-size: 16px; }
+#preview { width: 150px; margin: 14px auto 6px; }
+#icons, #colours { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+#icons button { padding: 5px; border-color: transparent; background: none; }
+#icons button.on { background: #fff; border-color: var(--ink); }
+#icons button:disabled { opacity: .22; }
+#colours button { height: 46px; padding: 0; }
+#colours button.on { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--ink); }
+#colours button:disabled { opacity: 1; background: none !important; border-style: dashed; }
+#joinerr:empty { display: none; }
+#joinerr { margin-top: 18px; background: #fff; border: 4px solid var(--ink); border-radius: 14px; padding: 10px 14px; }
+.poke { display: block; width: 190px; margin: 10px auto 12px; padding: 0; border: 0; background: none; }
+#host { display: none; }
+body.ishost #host { display: block; }
+.opt { margin-top: 16px; } .opt > div { display: flex; gap: 8px; margin-top: 6px; } .opt button { flex: 1; padding: 8px 4px 10px; }
+.opt button.on { background: var(--ink); color: #fff; }
+#themes button { height: 46px; } #themes button.on { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--ink); }
+#host details { margin-top: 16px; } summary { padding: 10px 14px 12px; cursor: pointer; }
+details p { margin: 10px 0; } #savewords { margin-top: 8px; } #kick button { margin: 10px 8px 0 0; }
+#choices button { display: flex; width: 100%; align-items: center; justify-content: space-between; text-align: left; gap: 14px; margin-top: 14px; padding: 18px; font-size: 21px; line-height: 1.25; }
+#choices small { flex: none; font: 800 15px/1.2 Rounded; text-align: right; }
+#pick .big { margin: 24px 0 6px; } .note { text-align: center; margin-top: 18px; }
+.bar { display: flex; align-items: center; gap: 10px; min-height: 50px; }
+.bar strong { flex: 1; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
+#hint { font-family: Rounded; font-weight: 800; letter-spacing: .14em; font-size: 20px; word-spacing: .4em; }
+.secs { font-size: 26px; min-width: 42px; text-align: center; }
+#done { background: var(--ink); color: #fff; }
+#paper, #peek { background: #FFF6E0; border: 6px solid var(--ink); border-radius: 26px 26px 14px 14px; overflow: hidden; }
+#paper { margin: 10px auto; touch-action: none; } canvas { display: block; width: 100%; } #pad { touch-action: none; cursor: crosshair; }
+#inks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+#inks button { height: 42px; padding: 0; font-size: 14px; } #inks button.on { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--ink); }
+#row2 { display: flex; gap: 7px; margin-top: 12px; } #row2 > button { padding: 8px 10px 10px; font-size: 16px; }
+#nibs { display: flex; flex: 1; gap: 7px; } #nibs button { flex: 1; height: 48px; padding: 0; display: flex; align-items: center; justify-content: center; }
+#nibs i { display: block; border-radius: 50%; background: var(--ink); } #nibs button.on { background: var(--ink); } #nibs button.on i { background: #fff; }
+/* Drawing uses the whole screen: paper beside the tools when the device is on its side */
+body.draw main { max-width: min(700px, calc(100dvh - 210px)); min-width: min(100%, 340px); }
+body.draw { overflow: hidden; }
+body.draw #hostmenu { display: none !important; }
+@media (orientation: landscape) {
+  body.draw main { max-width: none; padding-top: 10px; padding-bottom: 10px; }
+  body.draw #draw { display: grid; grid-template-columns: auto minmax(210px, 320px); grid-template-rows: auto 1fr; gap: 0 18px; justify-content: center; }
+  #paper { grid-row: 1 / 3; width: min(calc(100dvh - 20px), calc(100vw - 270px)); margin: 0; align-self: start; }
+  #draw .bar { grid-column: 2; grid-row: 1; flex-wrap: wrap; } #draw .bar strong { flex-basis: 100%; }
+  #tools { grid-column: 2; grid-row: 2; margin-top: 12px; } #inks { grid-template-columns: repeat(4, 1fr); } #row2 { flex-wrap: wrap; } #nibs { flex-basis: 100%; }
+  #row2 > button { flex: 1; }
+}
+@media (orientation: landscape) and (min-height: 600px) {
+  #draw .bar strong { font-size: 28px; } .secs { font-size: 36px; } #done { flex: 1; font-size: 24px; }
+  #inks button { height: 64px; font-size: 18px; } #nibs button { height: 64px; } #row2 > button { padding: 14px; font-size: 20px; }
+}
+#guessform { display: flex; gap: 8px; margin-top: 8px; } #guessform input { flex: 1; min-width: 0; } #guessform button { background: var(--ink); color: #fff; }
+#verdict { min-height: 46px; padding: 10px 2px; font-size: 18px; overflow-wrap: anywhere; }
+#peek { max-width: 420px; margin: 0 auto; }
+#idle .poke { width: 230px; margin-top: 30px; } #idlesub { text-align: center; margin-top: 10px; font-size: 19px; }
+#hostmenu { display: none; margin-top: 34px; } #hostmenu button { margin: 10px 8px 0 0; }
+body.ishost.playing #hostmenu { display: block; }
+#lost { display: none; position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 14px; }
+body.lost #lost { display: block; }
+.boing .chara { animation: boing .5s; }
+@keyframes boing { 30% { transform: scale(1.25, .8); } 60% { transform: scale(.85, 1.2); } }
+#paper { position: relative; } #pad { transform-origin: 0 0; }
+#unzoom { display: none; position: absolute; right: 8px; top: 8px; padding: 6px 12px 8px; font-size: 15px; }
+#tip { display: none; position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; pointer-events: none; opacity: .65; }
+@media (orientation: portrait) and (max-width: 560px) { body.draw main { padding-left: 6px; padding-right: 6px; } }
+#lostfolk { background: #fff; border: 4px solid var(--ink); border-radius: 20px; padding: 14px; margin-top: 20px; } #lostfolk h2 { margin: 0 0 10px; }
+#claims { display: flex; flex-wrap: wrap; gap: 10px; } #claims button { width: 104px; padding: 8px; font-size: 15px; } #claims span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.opt em { font-style: normal; opacity: .75; } .opt > #stepper { align-items: center; justify-content: center; gap: 18px; margin-top: 10px; }
+#stepper button { flex: none; width: 64px; height: 52px; padding: 8px; } #stepper svg { width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+#stepper strong { font: 400 36px Mochiy; min-width: 64px; text-align: center; }
+body.hurry .secs { background: #fff; border: 4px solid var(--ink); border-radius: 50%; min-width: 54px; height: 54px; line-height: 44px; animation: throb .5s infinite; }
+@keyframes throb { 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

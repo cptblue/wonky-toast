@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><title>Wonky Toast</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FF3D72"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/play.css">
+</head>
+<body class="wait">
+<main>
+  <section id="wait"><p class="big">Warming up the toaster</p></section>
+
+  <section id="join">
+    <h1>Wonky Toast</h1>
+    <div id="lostfolk"><h2>Dropped out? Tap yourself to get back in</h2><div id="claims"></div></div>
+    <div id="preview"></div>
+    <form id="joinform">
+      <label for="name">Your name</label>
+      <input id="name" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+      <h2>Pick a character</h2><div id="icons"></div>
+      <h2>Pick a colour</h2><div id="colours"></div>
+      <p id="joinerr" role="alert"></p>
+      <button class="go">Get in the toaster</button>
+    </form>
+  </section>
+
+  <section id="lobby">
+    <button id="poke" class="poke" aria-label="Pull a face"></button>
+    <p class="big" id="lobbyline"></p>
+    <div id="host">
+      <h2>You’re in charge</h2>
+      <div class="opt"><span>Guessing time after the pen goes down</span><div data-set="last"></div></div>
+      <div class="opt"><span>Longest time to draw</span><div data-set="draw"></div></div>
+      <div class="opt"><span>Rounds <em id="turns"></em></span><div id="rounds"></div>
+        <div id="stepper"><button type="button" id="less" aria-label="Fewer rounds"><svg viewBox="0 0 24 24"><path d="M4 8l8 9 8-9"/></svg></button><strong id="count"></strong><button type="button" id="more" aria-label="More rounds"><svg viewBox="0 0 24 24"><path d="M4 16l8-9 8 9"/></svg></button></div></div>
+      <div class="opt"><span>Silly phrases, 250 points. Best on a tablet</span><div id="phrases"><button type="button" data-p="0">Off</button><button type="button" data-p="1">On</button></div></div>
+      <div class="opt"><span>TV sound</span><div data-set="sound"></div></div>
+      <div class="opt"><span>TV colour</span><div id="themes"></div></div>
+      <details><summary>Add family words</summary>
+        <p>One per line. In-jokes, people, places. Each artist gets one as an extra choice.</p>
+        <textarea id="words" rows="6"></textarea><button id="savewords" type="button">Save words</button>
+      </details>
+      <details><summary>Remove a player</summary><div id="kick"></div></details>
+      <button class="go" id="start">Start the game</button>
+    </div>
+    <button class="quiet" id="leave">Leave the game</button>
+  </section>
+
+  <section id="pick"><p class="big">What will you draw?</p><div id="choices"></div><p class="note">Don’t let anyone see your screen.</p></section>
+
+  <section id="draw">
+    <div class="bar"><strong id="word"></strong><span class="secs"></span><button id="done">Done</button></div>
+    <div id="paper"><canvas id="pad" width="1000" height="1000"></canvas><button id="unzoom">Zoom out</button><p id="tip">Pinch to zoom in</p></div>
+    <div id="tools"><div id="inks"></div><div id="row2"><div id="nibs"></div><button id="undo">Undo</button><button id="bin">Clear</button></div></div>
+  </section>
+
+  <section id="guess">
+    <div class="bar"><strong id="hint"></strong><span class="secs"></span></div>
+    <form id="guessform"><input id="g" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="What on earth is it?" aria-label="Your guess"><button>Guess</button></form>
+    <p id="verdict" role="status"></p>
+    <div id="peek"><canvas id="view" width="700" height="700"></canvas></div>
+  </section>
+
+  <section id="idle"><button id="poke2" class="poke" aria-label="Pull a face"></button><p class="big" id="idleline"></p><p id="idlesub"></p><button class="go" id="next">Next</button></section>
+
+  <details id="hostmenu"><summary>Host</summary><button id="skip">Skip this turn</button><button id="end">End the game</button></details>
+  <p id="lost">Reconnecting</p>
+</main>
+<script src="/characters.js"></script><script src="/pad.js"></script><script src="/sounds.js"></script><script src="/play.js"></script>
+</body></html>

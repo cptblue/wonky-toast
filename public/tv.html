@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><title>Wonky Toast</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/tv.css">
+</head>
+<body>
+<div id="stage">
+  <section id="lobby">
+    <div class="left">
+      <h1>Wonky<br>Toast</h1>
+      <p class="how">Scan the toast to join. Draw something daft. Everyone else works out what on earth it is.</p>
+      <div id="crowd"></div>
+    </div>
+    <div class="right">
+      <div id="qr"><div class="bread"></div><img src="/qr.svg" alt="Scan to join"></div>
+      <div id="mascot"></div>
+      <p id="url"></p>
+    </div>
+  </section>
+
+  <section id="game">
+    <div id="board"><div class="bread"></div><canvas id="ink" width="1000" height="1000"></canvas><div id="burn"></div><div id="smoke"><i></i><i></i><i></i></div><div id="cover"></div><div id="clock"></div></div>
+    <div id="side">
+      <div id="who"></div>
+      <div id="answer"></div>
+      <div id="back"><img src="/qr.svg" alt=""><p id="backline"></p></div>
+      <div id="feed"></div>
+      <div id="scores"></div>
+    </div>
+  </section>
+
+  <section id="final">
+    <div id="podium"></div>
+    <div id="gallery"><div class="bread"></div><canvas id="art" width="1000" height="1000"></canvas><p id="caption"></p></div>
+  </section>
+  <p id="ok">Press OK on the remote for sound and full screen</p>
+  <p id="lost">Lost the kitchen. Trying to get back in.</p>
+</div>
+<script src="/characters.js"></script><script src="/pad.js"></script><script src="/sounds.js"></script><script src="/tv.js"></script>
+</body></html>

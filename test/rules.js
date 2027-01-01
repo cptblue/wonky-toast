@@ -1,0 +1,11 @@
+const assert = require('assert');
+const { judge, blanks } = require('../rules');
+const t = (g, a, want) => assert.strictEqual(judge(g, a), want, `${g} / ${a}`);
+t('Toaster', 'toaster', 'got'); t('a toster', 'toaster', 'got'); t('toasters!', 'toaster', 'got');
+t('icecream', 'ice cream', 'got'); t('house', 'horse', 'close'); t('boat', 'goat', 'close');
+t('octopus', 'toaster', 'wrong'); t('cat', 'dog', 'wrong'); t('', 'dog', 'wrong'); t('???', 'dog', 'wrong');
+t('pigeon stealing pasty', 'a pigeon stealing a pasty', 'got'); t('pigeon stealing chips', 'a pigeon stealing a pasty', 'close');
+t('cow trampoline', 'a cow on a trampoline', 'got'); t('trampoline', 'a cow on a trampoline', 'close');
+t('burnt sausage', 'burnt toast', 'close'); t('Café', 'cafe', 'got'); t('bus', 'buses', 'close');
+assert.strictEqual(blanks('ice cream', new Set([0])), 'i__ _____');
+console.log('rules: all good');
