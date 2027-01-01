@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (January 2027)
+## 1.0.1 (January 2027)
 
 From the first long playtest.
 
