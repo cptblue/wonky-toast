@@ -3,9 +3,10 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
 const { spawn } = require('child_process'), WebSocket = require('ws');
 const exe = path.join(__dirname, '..', 'build', process.platform === 'win32' ? 'Wonky Toast.exe' : 'Wonky Toast');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'toast-')), env = { ...process.env, NO_BROWSER: '1', DATA_DIR: home };
+const opened = []; process.on('exit', () => opened.forEach(p => p.kill())); // never leave one running
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function open() {
-  const p = spawn(exe, [], { env, cwd: home }); p.text = '';
+  const p = spawn(exe, [], { env, cwd: home }); p.text = ''; opened.push(p);
   p.stdout.on('data', d => { p.text += d; }); p.stderr.on('data', d => { p.text += d; }); return p;
 }
 const until = async (f, what) => { for (let i = 0; i < 300; i++) { if (f()) return; await sleep(100); } throw new Error('Timed out: ' + what); };

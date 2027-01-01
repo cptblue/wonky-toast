@@ -6,6 +6,7 @@ name: Downloads
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags: ['v*']
     paths: ['desktop/**', 'desktop.js', '.github/workflows/desktop.yml']
 
