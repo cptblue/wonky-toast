@@ -21,7 +21,7 @@ input, textarea { width: 100%; padding: 12px 14px; font-family: Rounded, sans-se
 .go { width: 100%; font-size: 23px; padding: 16px; background: var(--ink); color: #fff; margin-top: 22px; }
 .quiet { display: block; margin: 26px auto 0; background: none; border: 0; text-decoration: underline; font-size: 16px; }
 #preview { width: 150px; margin: 14px auto 6px; }
-#icons, #colours { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+#icons, #colours { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } #icons { grid-template-columns: repeat(5, 1fr); }
 #icons button { padding: 5px; border-color: transparent; background: none; }
 #icons button.on { background: #fff; border-color: var(--ink); }
 #icons button:disabled { opacity: .22; }
@@ -34,6 +34,7 @@ input, textarea { width: 100%; padding: 12px 14px; font-family: Rounded, sans-se
 #host { display: none; }
 body.ishost #host { display: block; }
 .opt { margin-top: 16px; } .opt > div { display: flex; gap: 8px; margin-top: 6px; } .opt button { flex: 1; padding: 8px 4px 10px; }
+#packs { flex-wrap: wrap; } .opt #packs button { flex: 1 1 30%; font-size: 16px; }
 .opt button.on { background: var(--ink); color: #fff; }
 #themes button { height: 46px; } #themes button.on { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--ink); }
 #host details { margin-top: 16px; } summary { padding: 10px 14px 12px; cursor: pointer; }

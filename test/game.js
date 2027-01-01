@@ -40,6 +40,9 @@ const ICONS = ['toaster', 'teabag', 'sock'], COL = ['#FF5C8A', '#FF7A3D', '#FFC9
   assert.strictEqual(await knock({ origin: 'null' }), false, 'page with no address refused');
   assert.strictEqual(await knock({ origin: 'http://localhost:' + PORT }), true, 'own page allowed');
   assert.strictEqual(await knock({ origin: 'https://toast.example', 'x-forwarded-host': 'toast.example' }), true, 'reverse proxy allowed');
+  // swearing never reaches the telly, and a rude name is turned away
+  const rude = Buffer.from('ZnVjaw==', 'base64').toString(), lout = client({ t: 'hello' }); await until(() => lout.s, 'lout'); lout.send({ t: 'join', name: rude, icon: 'goose', colour: '#2FCB7A' });
+  await until(() => lout.msgs.some(m => m.t === 'nope'), 'rude name refused'); lout.ws.close();
   ps[0].send({ t: 'words', text: 'wobbly uncle\nbig shed' }); await until(() => ps[0].msgs.some(m => m.t === 'saved' && m.n === 2), 'family words saved');
   // turn 1: normal, with the artist dropping out and coming back
   await until(() => tv.s.phase === 'pick', 'pick'); let a = art();
@@ -52,6 +55,8 @@ const ICONS = ['toaster', 'teabag', 'sock'], COL = ['#FF5C8A', '#FF7A3D', '#FFC9
   a.ws.close(); const back = client({ t: 'hello', token: a.token }); ps[ps.indexOf(a)] = back;
   await until(() => back.s && back.s.word === word && back.strokes.length === 1, 'artist gets word and drawing back');
   back.send({ t: 'guess', text: word }); await sleep(40); assert.strictEqual(tv.s.players.find(p => p.id === back.s.me).score, 0, 'artist cannot guess');
+  const potty = ps.find(p => p !== back); potty.send({ t: 'guess', text: 'what the ' + rude }); await until(() => tv.s.feed.length, 'guess shown');
+  assert(tv.s.feed[0].text.startsWith('what the ') && !JSON.stringify(tv.msgs).includes(rude), 'swearing swapped'); await sleep(30);
   for (const p of ps) if (p !== back) p.send({ t: 'guess', text: word });
   await until(() => tv.s.phase === 'reveal', 'everyone got it'); assert.strictEqual(tv.s.word, word);
   assert(tv.s.players.every(p => p.gain > 0), 'everyone scored');
@@ -72,5 +77,17 @@ const ICONS = ['toaster', 'teabag', 'sock'], COL = ['#FF5C8A', '#FF7A3D', '#FFC9
   srv = boot(); await new Promise(r => srv.stdout.once('data', r));
   const host = client({ t: 'hello' }); await until(() => host.s, 'after restart'); host.send({ t: 'join', name: 'Again', icon: 'egg', colour: '#2FCB7A' });
   await until(() => host.s.me, 'rejoin'); assert.deepStrictEqual(host.s.familyWords, ['wobbly uncle', 'big shed'], 'family words kept');
+  // packs can be switched off, except the last one, and words never repeat until a pack runs out, even after a restart
+  const { packs } = require('../words'), { norm } = require('../rules'), before = fs.readFileSync(path.join(dir, 'used-words.txt'), 'utf8').trim().split('\n');
+  assert(before.length >= 9, 'offered words remembered');
+  for (const k of Object.keys(packs)) host.send({ t: 'set', pack: k }); await until(() => host.s.settings.packs.length === 1, 'one pack always stays on');
+  const only = host.s.settings.packs[0], mate = client({ t: 'hello' }); await until(() => mate.s, 'mate'); mate.send({ t: 'join', name: 'Mate', icon: 'waffle', colour: '#FFC928' }); await until(() => mate.s.me, 'mate in');
+  host.send({ t: 'set', rounds: 8 }); host.send({ t: 'start' }); const offered = [];
+  for (let n = 0; n < 16; n++) {
+    await until(() => [host, mate].some(c => c.s.choices && c.s.phase === 'pick'), 'offer ' + n); const c = [host, mate].find(x => x.s.choices);
+    for (const x of c.s.choices.filter(x => x.level !== 'family')) { assert(packs[only][x.level].includes(x.word), x.word + ' came from another pack'); offered.push(norm(x.word)); }
+    host.send({ t: 'skip' }); c.send({ t: 'choose', i: 0 }); await until(() => host.s.phase === 'reveal', 'skipped'); host.s.choices = mate.s.choices = null; host.send({ t: 'next' }); await sleep(15);
+  }
+  assert.strictEqual(new Set(offered).size, 48, 'no repeats'); assert(!offered.some(w => before.includes(w)), 'no repeats after a restart');
   console.log('game: all good'); srv.kill(); process.exit(0);
 })().catch(e => { console.error(e); srv.kill(); process.exit(1); });

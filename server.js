@@ -8,6 +8,7 @@ const QRCode = require('qrcode');
 const WORDS = require('./words');
 const awards = require('./awards');
 const desktop = require('./desktop');
+const { clean, isRude } = require('./clean');
 const { judge, blanks, norm, hintOrder } = require('./rules');
 
 const PORT = Number(process.env.PORT || 4242);
@@ -15,7 +16,8 @@ let port = PORT; // the download moves along one if something else is using it
 const SPEED = Number(process.env.SPEED || 1); // tests run the clock faster
 const DATA = process.env.DATA_DIR || desktop.dataDir();
 const WORD_FILE = path.join(DATA, 'family-words.txt');
-const ICONS = ['toaster', 'teabag', 'sock', 'bin', 'looroll', 'pigeon', 'jelly', 'cone', 'cheese', 'cactus', 'egg', 'glove'];
+const USED_FILE = path.join(DATA, 'used-words.txt');
+const ICONS = ['toaster', 'teabag', 'sock', 'bin', 'looroll', 'pigeon', 'jelly', 'cone', 'cheese', 'cactus', 'egg', 'glove', 'pancakes', 'waffle', 'goose'];
 const COLOURS = ['#FF5C8A', '#FF7A3D', '#FFC928', '#A6DB3A', '#2FCB7A', '#2BD4C4', '#4FB8FF', '#8C9AFF', '#B98AFF', '#FF9BE3', '#E9A36B', '#D5D8E2'];
 const THEMES = ['jam', 'custard', 'pea', 'beans', 'blueberry', 'grape'];
 const BASE = { easy: 100, medium: 150, hard: 200, phrase: 250, family: 150 };
@@ -69,7 +71,7 @@ const server = http.createServer(async (req, res) => {
 const players = new Map(); // id -> player
 const tvs = new Set();     // TV sockets
 const lurkers = new Set(); // phones that haven't joined yet
-const settings = { last: 60, draw: 90, rounds: 3, theme: 'jam', phrases: false, sound: 2, devices: 'own', teams: false };
+const settings = { last: 60, draw: 90, rounds: 3, theme: 'jam', phrases: false, sound: 2, devices: 'own', teams: false, packs: Object.keys(WORDS.packs), clean: true, music: true };
 let familyWords = [];
 try { familyWords = cleanWords(fs.readFileSync(WORD_FILE, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') console.error('Could not load family words:', e.message); }
 
@@ -78,7 +80,9 @@ const fresh = () => ({
   strokes: [], points: 0, shown: new Set(), feed: [], wrong: [], right: [], judged: [], teams: [0, 0], penAt: 0, deadline: 0, total: 0, gallery: [], note: '', burnt: '', awards: {}
 });
 let g = fresh();
+// Words people have already been offered, oldest first. Kept between games and restarts so they don't come round again.
 let used = new Set();
+try { used = new Set(fs.readFileSync(USED_FILE, 'utf8').split('\n').filter(Boolean)); } catch (e) { /* first time */ }
 let lastBurn = '', timer = null, hintTimer = null, seq = 0;
 
 // Messages can contain anything. This is a function, not a const, because the family words load before this line runs.
@@ -105,6 +109,7 @@ function mayGuess(q) {
 }
 // People who have to shout because they have nothing to type on. The artist taps whoever got it.
 const shouters = () => [...players.values()].filter(q => mayGuess(q) && (q.via || atPen(q)));
+const PACKS = Object.entries(WORDS.packs).map(([id, k]) => ({ id, name: k.name }));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const send = (ws, m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const clock = (ms, fn) => {
@@ -130,7 +135,7 @@ function view(p) {
       s.judge = g.phase === 'reveal' ? g.judged : shouters().map(q => q.id);
     }
     if (g.word && (atPen(p) || p.got)) s.word = g.word;
-    if (p.host && g.phase === 'lobby') s.familyWords = familyWords;
+    if (p.host && g.phase === 'lobby') { s.familyWords = familyWords; s.packs = PACKS; }
   }
   return s;
 }
@@ -147,12 +152,19 @@ function toAll(m, except) {
 function choicesFor() {
   const pick = (list) => {
     let pool = list.filter(w => !used.has(norm(w)));
-    if (!pool.length) { list.forEach(w => used.delete(norm(w))); pool = list; }
-    return pool[crypto.randomInt(pool.length)];
+    if (!pool.length) { // been through the lot, so bring back the half that was longest ago
+      const order = [...used], old = list.slice().sort((a, b) => order.indexOf(norm(a)) - order.indexOf(norm(b)));
+      pool = old.slice(0, Math.ceil(old.length / 2)); pool.forEach(w => used.delete(norm(w)));
+    }
+    const word = pool[crypto.randomInt(pool.length)];
+    used.add(norm(word)); // turning a word down uses it up too
+    return word;
   };
-  const out = ['easy', 'medium', 'hard'].map(level => ({ level, word: pick(WORDS.packs.classic[level]), worth: BASE[level] }));
+  const from = level => [].concat(...settings.packs.map(k => WORDS.packs[k][level]));
+  const out = ['easy', 'medium', 'hard'].map(level => ({ level, word: pick(from(level)), worth: BASE[level] }));
   if (settings.phrases) out.push({ level: 'phrase', word: pick(WORDS.phrases), worth: BASE.phrase });
   if (familyWords.length) out.push({ level: 'family', word: pick(familyWords), worth: BASE.family });
+  fs.mkdir(DATA, { recursive: true }, () => fs.writeFile(USED_FILE, [...used].join('\n') + '\n', () => {})); // no harm done if it can't be saved
   return out;
 }
 
@@ -213,7 +225,6 @@ function choose(i) {
   const c = g.choices[i];
   if (g.phase !== 'pick' || !c) return;
   g.word = c.word; g.level = c.level; g.choices = [];
-  used.add(norm(c.word));
   g.phase = 'draw'; g.penAt = Date.now();
   clock(settings.draw * 1000, lastCall);
   push();
@@ -318,6 +329,7 @@ function guess(p, text) {
   if (now - (p.lastGuess || 0) < 400 / SPEED) return;
   p.lastGuess = now;
   const verdict = judge(text, g.word);
+  if (settings.clean) text = clean(text); // after marking it, so a right answer is always right
   send(p.ws, { t: 'verdict', kind: verdict, text });
   if (verdict === 'got') return correct(p, false);
   if (verdict === 'wrong') {
@@ -337,6 +349,7 @@ function newPlayer(m, via) {
   const name = str(m.name).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
   const all = [...players.values()];
   if (!name) return 'Type a name first.';
+  if (settings.clean && isRude(name)) return 'That name won’t do for the telly. Try another.';
   if (all.length >= 12) return 'The game is full. Twelve is the limit.';
   if (all.some(q => q.name.toLowerCase() === name.toLowerCase())) return 'Someone is already called ' + name + '. Try another name.';
   if (!ICONS.includes(m.icon) || all.some(q => q.icon === m.icon)) return 'That character was just taken. Pick another.';
@@ -510,11 +523,17 @@ function handle(ws, m) {
     case 'set': {
       if (m.theme && THEMES.includes(m.theme)) settings.theme = m.theme;
       if ([0, 1, 2].includes(m.sound)) settings.sound = m.sound;
+      if (typeof m.music === 'boolean') settings.music = m.music;
+      if (typeof m.clean === 'boolean') settings.clean = m.clean;
       if (g.phase === 'lobby') {
         if ([30, 60, 90].includes(m.last)) settings.last = m.last;
         if ([60, 90, 120].includes(m.draw)) settings.draw = m.draw;
         if (Number.isInteger(m.rounds) && m.rounds >= 1 && m.rounds <= 20) settings.rounds = m.rounds;
         if (typeof m.phrases === 'boolean') settings.phrases = m.phrases;
+        if (PACKS.some(k => k.id === m.pack)) { // a tap switches a pack on or off, but never the last one
+          const on = PACKS.map(k => k.id).filter(id => settings.packs.includes(id) !== (id === m.pack));
+          if (on.length) settings.packs = on;
+        }
         if (typeof m.teams === 'boolean') settings.teams = m.teams;
         if (['own', 'one', 'mix'].includes(m.devices)) {
           const all = [...players.values()];

@@ -10,7 +10,8 @@ A daft drawing-and-guessing party game for your telly and everyone's phones. One
 - Not enough phones? Pass one round, and everyone else shouts.
 - Play solo or in teams, where the other side can steal your answer.
 - Runs entirely on your home network. No accounts, no cloud, no tracking.
-- Twelve characters with opinions, including a toaster, a wheelie bin and an odd sock.
+- Fifteen characters with opinions, including a toaster, a goose and an odd sock.
+- Over 1,200 words in six packs, and it remembers which ones you've had.
 
 ## Just want to play?
 
@@ -79,6 +80,12 @@ The first person in picks these from their own screen.
 
 With a shared device or teams, the first correct answer ends the turn.
 
+**Words:** mix all six packs or switch some off: Everyday, Animals, Food, Out and about, Holidays and parties, Make-believe. Words you've been offered don't come back until you've been through the rest.
+
+**Swear filter:** swaps rude words for breakfast items before they reach the TV. It's on to start with. It catches the usual ones, not every one ever invented, and your guess is still marked on what you typed.
+
+**Music:** three little tunes take turns while somebody draws. Switch them off if they get stuck in your head.
+
 ## How a turn goes
 
 1. The artist picks one of three: a short word (100), a longer word (150) or a double word (200). Silly phrases (250) and your own family words (150) appear as extra choices if the host adds them.
@@ -114,7 +121,7 @@ git pull
 docker compose up -d --build
 ```
 
-This ends any game in progress but keeps your family words.
+This ends any game in progress but keeps your family words, and which words you've already had.
 
 ## Make it your own
 
@@ -122,10 +129,11 @@ Fork it, change it, do what you like with it.
 
 | File | What's in it |
 | --- | --- |
-| `words.js` | The built-in words, laid out as packs |
+| `words.js` | The built-in words, laid out as packs. Add your own and it shows up in the settings |
+| `clean.js` | The swear filter |
 | `awards.js` | The end-of-game awards |
 | `public/characters.js` | Characters, expressions and TV colours |
-| `public/sounds.js` | Every sound effect, made in code |
+| `public/sounds.js` | Every sound effect and tune, made in code |
 | `public/tv.*` | The TV page. Keep the code old-fashioned, as TV browsers can be years behind |
 | `public/play.*` | The phone page |
 | `desktop.js`, `desktop/` | The double-click downloads. `npm run desktop` builds one, with Node.js 26 or newer |

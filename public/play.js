@@ -46,7 +46,12 @@
   $('rounds').onclick = e => { const b = e.target.closest('button'); if (!b) return; custom = b.dataset.v === 'custom'; if (custom) paint(); else rounds(Number(b.dataset.v)); };
   $('less').onclick = () => rounds(S.settings.rounds - 1);
   $('more').onclick = () => rounds(S.settings.rounds + 1);
-  $('phrases').onclick = e => { const b = e.target.closest('button'); if (b) send({ t: 'set', phrases: b.dataset.p === '1' }); };
+  const switches = [...document.querySelectorAll('[data-yes]')];
+  switches.forEach(box => {
+    box.innerHTML = '<button type="button" data-p="0">Off</button><button type="button" data-p="1">On</button>';
+    box.onclick = e => { const b = e.target.closest('button'); if (b) send({ t: 'set', [box.dataset.yes]: b.dataset.p === '1' }); };
+  });
+  $('packs').onclick = e => { const b = e.target.closest('button'); if (b) send({ t: 'set', pack: b.dataset.k }); };
   $('claims').onclick = e => { const b = e.target.closest('button'); if (b) send({ t: 'claim', id: b.dataset.id }); };
   // Android and computers can go full screen. iPhones and iPads need the Home Screen instead:
   // iPhones don't allow it, and on iPads swiping down to draw would close it.
@@ -228,7 +233,11 @@
       document.querySelectorAll('#rounds button').forEach(b => b.classList.toggle('on', other ? b.dataset.v === 'custom' : Number(b.dataset.v) === r));
       $('stepper').style.display = other ? '' : 'none'; $('count').textContent = r; $('less').disabled = r <= 1; $('more').disabled = r >= 20;
       const each = teams ? 2 * Math.max(count(0), count(1)) : n; $('turns').textContent = n > 1 ? `(${r * each} drawings in all)` : '';
-      document.querySelectorAll('#phrases button').forEach(b => b.classList.toggle('on', (b.dataset.p === '1') === S.settings.phrases));
+      switches.forEach(box => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.p === '1') === S.settings[box.dataset.yes])));
+      if (S.packs) {
+        const on = S.settings.packs; $('packn').textContent = on.length === S.packs.length ? '(a mix of everything)' : '';
+        $('packs').innerHTML = S.packs.map(k => `<button type="button" data-k="${k.id}" class="${on.includes(k.id) ? 'on' : ''}" aria-pressed="${on.includes(k.id)}">${esc(k.name)}</button>`).join('');
+      }
       document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.k === S.settings.theme));
       if (S.familyWords && !wordsTouched) $('words').value = S.familyWords.join('\n');
       $('kick').innerHTML = S.players.filter(p => p.id !== me.id).map(p => `<button type="button" data-id="${p.id}">${esc(p.name)}</button>`).join('') || '<p>Nobody else is here yet.</p>';

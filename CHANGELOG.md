@@ -1,8 +1,16 @@
 # Changelog
 
-## 1.0.1 (January 2027)
+## 1.1.0 (January 2027)
 
-- Downloads for Linux and Raspberry Pi. The game itself hasn't changed
+From the first long playtest.
+
+- Three new characters: pancakes, a waffle and a goose
+- Over 1,200 words, up from 182, in six packs the host can switch on and off. 87 silly phrases, up from 28
+- Words don't come round again until you've been through the rest, even after a restart. Turning a word down counts as having had it
+- A swear filter, which swaps rude words for breakfast items. The host can switch it off
+- Music while somebody draws, which the host can switch off
+- Quieter pen scribbling
+- Downloads for Linux and Raspberry Pi
 
 ## 1.0.0 (January 2027)
 

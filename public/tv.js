@@ -13,6 +13,7 @@
     var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
     if (f && !document.fullscreenElement) { try { var r = f.call(d); if (r && r.catch) r.catch(function () {}); } catch (e) { /* not allowed */ } }
     document.body.classList.add('sound'); X.play('join', 3);
+    if (S) paint(); // pick the music up if somebody is already drawing
   }
   addEventListener('click', wake); addEventListener('keydown', function (e) { if (e.keyCode === 13) wake(); });
 
@@ -71,6 +72,7 @@
     var lost = document.body.classList.contains('lost'), snd = document.body.classList.contains('sound');
     document.body.className = (P === 'lobby' || P === 'final' ? P : 'game ' + P) + (P === 'reveal' && S.burnt ? ' burnt' : '') + (lost ? ' lost' : '') + (snd ? ' sound' : '');
     X.volume([0, .4, 1][S.settings.sound]);
+    X.music(P === 'draw' && S.settings.music && S.settings.sound > 0);
     S.players.forEach(function (p) { if (was[p.id] === true && !p.on) X.play('leave'); was[p.id] = p.on; });
     if (P !== lastPhase) {
       if (lastPhase === 'lobby') X.play('start');

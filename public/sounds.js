@@ -1,6 +1,6 @@
 // Every sound is made on the spot, so there are no files to load. Shared by the telly and the phones.
 (function () {
-  var ac = null, out = null, level = 1, scratch = null, filter = null, hiss = null;
+  var ac = null, out = null, level = 1, scratch = null, filter = null, hiss = null, tunes = null;
   function unlock() {
     try {
       if (!ac) {
@@ -19,6 +19,7 @@
     filter = ac.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 2400; filter.Q.value = 1.4;
     scratch = ac.createGain(); scratch.gain.value = 0;
     n.connect(filter); filter.connect(scratch); scratch.connect(out); n.start();
+    tunes = ac.createGain(); tunes.gain.value = 0; tunes.connect(out);
   }
   // f: pitch, at: when, len: seconds, to: slide to this pitch
   function tone(f, at, len, type, vol, to) {
@@ -58,14 +59,66 @@
     steal: function () { for (var i = 0; i < 6; i++) tone(i % 2 ? 622 : 494, i * .11, .1, 'sawtooth', .13); tone(740, .68, .35, 'sawtooth', .14); },
     squeak: function () { tone(700, 0, .09, 'sine', .22, 1500); tone(1500, .09, .1, 'sine', .18, 900); }
   };
+  // Music for while somebody draws: three little tunes, taken in turn. Each line is a bar of eight half-beats.
+  // Numbers are semitones above the key note, and a dot holds or rests. Chords are their bottom note, with m for minor.
+  var TUNES = [
+    { key: 60, bpm: 126, chords: 'F G Em Am F G C C F G Em Am F G C C', bars: [
+      '9 . 12 . 9 7 . 4', '7 . 11 . 7 2 . .', '4 . 7 . 11 . 7 4', '9 . . 7 4 . . .', '9 . 12 . 16 . 14 12', '11 . 7 . 11 14 . .', '12 . 7 . 4 . 7 .', '12 . . . . 7 9 11',
+      '12 12 . 9 . 9 12 .', '11 11 . 7 . 7 11 .', '7 . 11 7 4 . 7 .', '9 . 12 9 4 . . .', '5 9 12 . 9 12 16 .', '14 . 11 . 7 . 11 .', '12 . 16 . 12 . 7 .', '12 . . 12 . . . .'] },
+    { key: 55, bpm: 112, chords: 'C Am F G C Am F G Em Am F G C Am F G', bars: [
+      '4 . 7 4 . 7 12 .', '9 . . 12 9 . 4 .', '5 . 9 5 . 9 12 .', '11 . . 7 2 . . .', '4 . 7 4 . 7 16 .', '12 . . 9 12 . . .', '9 . 5 . 9 . 12 .', '7 . . . . . . .',
+      '11 . 7 . 4 . 7 11', '12 . 9 . 4 . . .', '9 . 9 12 . 9 5 .', '7 . 7 11 . 14 11 .', '16 . 12 . 7 . 12 .', '9 . 12 . 9 . 4 .', '5 . 9 . 12 . 9 .', '11 . 7 . 11 . . .'] },
+    { key: 62, bpm: 138, chords: 'C G Am Em F C F G C G Am Em F G C C', bars: [
+      '12 . . 7 . . 4 .', '2 . 7 . 11 . . .', '12 . . 9 . . 4 .', '7 . 4 . 7 . . .', '9 9 . 5 9 . 12 .', '7 7 . 4 7 . 12 .', '9 . 12 . 14 . 12 9', '11 . 14 . . . . .',
+      '16 . 12 . 7 12 . .', '14 . 11 . 7 11 . .', '12 . 9 . 4 9 . .', '11 . 7 . 4 7 . .', '5 . 9 . 12 . 9 .', '7 . 11 . 14 . 11 .', '12 . 7 . 4 . 7 .', '12 . 12 . . . . .'] }
+  ];
+  var ROOTS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9 }, hz = function (n) { return 440 * Math.pow(2, (n - 69) / 12); };
+  var song = null, nextSong = 0, timer = null;
+  function pluck(n, t, len, type, vol) {
+    var o = ac.createOscillator(), v = ac.createGain();
+    o.type = type; o.frequency.value = hz(n);
+    v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + .008); v.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(v); v.connect(tunes); o.start(t); o.stop(t + len + .02);
+  }
+  function tap(t, f, vol) {
+    var n = ac.createBufferSource(), b = ac.createBiquadFilter(), v = ac.createGain();
+    n.buffer = hiss; b.type = 'bandpass'; b.frequency.value = f; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0001, t + .05);
+    n.connect(b); b.connect(v); v.connect(tunes); n.start(t); n.stop(t + .07);
+  }
+  // Plays one half-beat of a tune at time t
+  function step(tune, i, t) {
+    var len = 30 / tune.bpm, bar = Math.floor(i / 8) % 16, beat = i % 8, pass = Math.floor(i / 128) % 2;
+    var chord = tune.chords.split(' ')[bar], minor = chord.slice(-1) === 'm', root = ROOTS[chord[0]], note = tune.bars[bar].split(' ')[beat];
+    if (note !== '.') { // a toy music box, with a soft echo of itself an octave up
+      pluck(tune.key + 12 + Number(note), t, .42, 'triangle', .17); pluck(tune.key + 24 + Number(note), t, .2, 'sine', .05);
+      if (pass) pluck(tune.key + 12 + Number(note), t + len * 1.5, .25, 'sine', .035);
+    }
+    if (beat === 0 || beat === 4) pluck(tune.key - 24 + root + (beat ? 7 : 0), t, .3, 'triangle', .2);
+    if (beat === 2 || beat === 6) [0, minor ? 3 : 4, 7].forEach(function (n) { pluck(tune.key + (root > 6 ? root - 12 : root) + n, t, .13, 'sine', .06); });
+    if (beat === 2 || beat === 6) tap(t, 2600, .09); else if (beat % 2) tap(t, 7000, .035);
+  }
+  function play() {
+    if (!song) return;
+    var len = 30 / song.tune.bpm;
+    if (song.at < ac.currentTime) song.at = ac.currentTime + .05; // the telly got behind, so skip on rather than rush
+    while (song.at < ac.currentTime + .5) { step(song.tune, song.i++, song.at); song.at += len; }
+  }
   window.Sfx = {
+    tunes: TUNES, step: step,
+    music: function (on) {
+      if (!ac || !!song === !!on) return;
+      var t = ac.currentTime; clearInterval(timer);
+      tunes.gain.cancelScheduledValues(t); tunes.gain.setTargetAtTime(on ? .42 : 0, t, on ? .25 : .12);
+      song = on ? { tune: TUNES[nextSong++ % TUNES.length], i: 0, at: t + .5 } : null; // wait for the pen sound to finish
+      if (on) { play(); timer = setInterval(play, 120); }
+    },
     names: Object.keys(S), unlock: unlock, setup: setup,
     volume: function (v) { level = v; if (out) out.gain.value = v; },
     play: function (name, arg) { if (ac && level && S[name]) S[name](arg); },
     scribble: function () {
       if (!ac || !level) return;
       var t = ac.currentTime; filter.frequency.setTargetAtTime(1700 + Math.random() * 1900, t, .02);
-      scratch.gain.cancelScheduledValues(t); scratch.gain.setTargetAtTime(.13, t, .01); scratch.gain.setTargetAtTime(0, t + .07, .035);
+      scratch.gain.cancelScheduledValues(t); scratch.gain.setTargetAtTime(.07, t, .01); scratch.gain.setTargetAtTime(0, t + .07, .035);
     }
   };
 })();
