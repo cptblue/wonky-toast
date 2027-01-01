@@ -1,9 +1,23 @@
 {
   "name": "wonky-toast",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
-  "description": "A daft drawing-and-guessing party game for the telly and everyone's phones",
+  "description": "A daft drawing-and-guessing party game for your TV and everyone's phones, self-hosted on your home network",
+  "homepage": "https://github.com/cptblue/wonky-toast#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cptblue/wonky-toast.git"
+  },
+  "bugs": "https://github.com/cptblue/wonky-toast/issues",
+  "keywords": [
+    "party-game",
+    "drawing-game",
+    "self-hosted",
+    "homelab",
+    "smart-tv",
+    "websocket"
+  ],
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

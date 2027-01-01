@@ -18,6 +18,7 @@ const COLOURS = ['#FF5C8A', '#FF7A3D', '#FFC928', '#A6DB3A', '#2FCB7A', '#2BD4C4
 const THEMES = ['jam', 'custard', 'pea', 'beans', 'blueberry', 'grape'];
 const BASE = { easy: 100, medium: 150, hard: 200, phrase: 250, family: 150 };
 const BURNS = ['Losers', 'Shocking', 'You are all cooked', 'Crumbs', 'Burnt to a crisp', 'Not a clue between you', 'Absolutely toast', 'Did anyone even look?', 'Well, that went badly', 'Charcoal', 'Nul points', 'Somebody open a window'];
+const MAX_CONNECTIONS = 60; // twelve players, a few tellies and plenty of reconnecting
 const PICK_MS = 20000, REVEAL_MS = 15000;
 
 /* ---------- web pages ---------- */
@@ -40,6 +41,7 @@ function joinUrl(req) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   const url = req.url.split('?')[0];
   try {
     if (url === '/qr.svg') {
@@ -85,9 +87,10 @@ let lastBurn = '', timer = null, hintTimer = null, seq = 0;
 
 function cleanWords(text) {
   const seen = new Set();
-  return String(text).split(/\r?\n/).map(w => w.trim().replace(/\s+/g, ' ').slice(0, 50))
+  return str(text).split(/\r?\n/).map(w => w.trim().replace(/\s+/g, ' ').slice(0, 50))
     .filter(w => norm(w) && !seen.has(norm(w)) && seen.add(norm(w))).slice(0, 300);
 }
+const str = v => (typeof v === 'string' ? v : ''); // messages can contain anything
 const live = () => [...players.values()].filter(p => p.ws);
 const guessers = () => live().filter(p => p.id !== g.artist);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -219,7 +222,7 @@ function toLobby() {
 const checkAllGot = () => { const gs = guessers(); if (gs.length && gs.every(p => p.got) && ['draw', 'last'].includes(g.phase)) reveal(''); };
 
 function guess(p, text) {
-  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  text = str(text).replace(/\s+/g, ' ').trim().slice(0, 60);
   if (!text || p.id === g.artist || p.got || !['draw', 'last'].includes(g.phase)) return;
   const now = Date.now();
   if (now - (p.lastGuess || 0) < 400 / SPEED) return;
@@ -291,13 +294,14 @@ function points(p, m) {
 /* ---------- connections ---------- */
 const wss = new WebSocketServer({ server, maxPayload: 64 * 1024 });
 wss.on('connection', ws => {
+  if (wss.clients.size > MAX_CONNECTIONS) return ws.close(1013, 'Too many connections');
   ws.alive = true;
   ws.on('pong', () => { ws.alive = true; });
   ws.on('error', () => {});
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (!m || typeof m !== 'object') return;
-    try { handle(ws, m); } catch (e) { console.error('Message failed:', e); }
+    try { handle(ws, m); } catch (e) { console.error('Message failed:', e.message); }
   });
   ws.on('close', () => {
     tvs.delete(ws); lurkers.delete(ws);
@@ -335,7 +339,7 @@ function handle(ws, m) {
     return send(ws, view(null));
   }
   if (m.t === 'join' && !ws.player) {
-    const name = String(m.name || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+    const name = str(m.name).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
     const all = [...players.values()];
     const no = why => send(ws, { t: 'nope', why });
     if (!name) return no('Type a name first.');
@@ -408,3 +412,6 @@ server.listen(PORT, () => {
   console.log('  On the telly:  http://' + (IN_DOCKER ? '<address of this machine>' : lanAddress()) + ':' + PORT + '/tv');
   console.log('  On phones:     scan the toast');
 });
+
+// Stop promptly when Docker asks
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => process.exit(0));

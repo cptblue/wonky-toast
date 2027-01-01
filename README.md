@@ -1,5 +1,7 @@
 # Wonky Toast
 
+[![Tests](https://github.com/cptblue/wonky-toast/actions/workflows/test.yml/badge.svg)](https://github.com/cptblue/wonky-toast/actions/workflows/test.yml)
+
 A daft drawing-and-guessing party game for your telly and everyone's phones. One player draws, the drawing appears live on a slice of toast on the TV, and everyone else types what on earth they think it is. If nobody gets it, the toast burns.
 
 ![The lobby on the TV, with players waiting and a QR code on a slice of toast](docs/lobby.png)
@@ -79,7 +81,7 @@ Fork it, change it, do what you like with it.
 | `public/play.*` | The phone page |
 | `server.js`, `rules.js` | Turns, timing, scoring and guess matching |
 
-`npm test` checks the guess matching and plays a full game at speed.
+`npm test` checks the guess matching and plays a full game at speed. Ideas, bug reports and new words are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
