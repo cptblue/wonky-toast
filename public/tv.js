@@ -2,7 +2,7 @@
   var T = window.Toast, esc = T.esc, S = null, endsAt = 0, faces = {}, seen = {}, lastFeed = 0, lastPhase = '', was = {}, items = [], shownItem = 0, galleryTimer = null;
   function $(id) { return document.getElementById(id); }
   var pad = new window.Pad($('ink')), art = new window.Pad($('art'));
-  Array.prototype.forEach.call(document.querySelectorAll('.bread'), function (b) { b.innerHTML = T.slice(); });
+  Array.prototype.forEach.call(document.querySelectorAll('.bread'), function (b) { b.innerHTML = T.slice(b.parentNode.id === 'qr'); });
   var crust = document.querySelector('#board .crust');
   function fit() { var k = Math.min(innerWidth / 1920, innerHeight / 1080); $('stage').style.transform = 'scale(' + k + ')'; }
   addEventListener('resize', fit); fit();
@@ -88,7 +88,7 @@
       ans.style.display = P === 'pick' ? 'none' : ''; ans.className = txt.length > 20 ? 'long' : '';
       ans.innerHTML = P === 'reveal' ? esc(txt) : slots(txt);
       $('cover').className = P === 'pick' ? 'on' : '';
-      if (P === 'pick') $('cover').innerHTML = T.character(a.icon, a.colour, 'think') + '<span>' + esc(a.name) + ', check your screen</span>'; if (P === 'pick') squeeze($('cover'), 56, 700, 300);
+      if (P === 'pick') $('cover').innerHTML = '<span>' + esc(a.name) + ', check your screen</span>'; if (P === 'pick') squeeze($('cover'), 84, 640, 420);
       if (P === 'reveal') {
         $('feed').innerHTML = S.wrong.length ? '<h3>Close, but also not at all</h3>' + S.wrong.map(function (w) { return '<p style="background:' + by(w.id).colour + '">' + esc(w.text) + '</p>'; }).join('') : '';
       } else {

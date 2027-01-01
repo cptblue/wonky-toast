@@ -35,8 +35,7 @@ h1 { font: 400 188px/1.1 Mochiy; letter-spacing: -.02em; color: var(--pop); text
 #clock { position: absolute; right: -26px; top: -14px; width: 170px; height: 170px; border-radius: 50%; background: var(--pop); border: 9px solid var(--ink); font: 400 70px/148px Mochiy; text-align: center; transform: rotate(7deg); }
 #clock.hurry { background: #fff; animation: wobble .5s infinite; }
 #cover { position: absolute; left: 110px; top: 130px; width: 780px; height: 740px; text-align: center; font: 400 56px/1.3 Mochiy; display: none; }
-#cover .chara { width: 420px; margin: 20px auto 30px; }
-#cover.on { display: block; }
+#cover.on { display: flex; align-items: center; justify-content: center; }
 #smoke i { display: none; position: absolute; top: -10px; width: 90px; height: 90px; border-radius: 50%; background: #fff; border: 7px solid var(--ink); opacity: 0; }
 #smoke.on i { display: block; animation: smoke 2s linear infinite; }
 #smoke i:nth-child(1) { left: 220px; } #smoke i:nth-child(2) { left: 460px; animation-delay: .7s !important; } #smoke i:nth-child(3) { left: 660px; animation-delay: 1.3s !important; }
@@ -103,9 +102,10 @@ body.final #ok { left: 1110px; }
 #back.on { display: flex; } #back img { width: 150px; height: 150px; flex: none; margin-right: 24px; }
 /* Nobody guessed it */
 #burn { position: absolute; left: 170px; top: 110px; width: 660px; height: 760px; display: none; align-items: center; justify-content: center; text-align: center; font: 400 128px/1.05 Mochiy; color: #1B0A04; transform: rotate(-7deg); text-shadow: 0 0 5px #FF9A3D, 0 0 22px #4A200C, 0 0 44px #4A200C; }
-#burn span { display: inline-block; flex: none; max-width: 660px; } #cover span { display: inline-block; max-width: 700px; }
+#burn span { display: inline-block; flex: none; max-width: 660px; } #cover span { display: inline-block; max-width: 640px; }
 body.nolan #qr { display: none; }
 body.burnt #burn { display: flex; animation: brand .5s cubic-bezier(.3, 1.6, .5, 1); }
 .slice .crumb { transition: fill .6s; } body.burnt #board .crumb { fill: #A8662F; } body.burnt #ink { opacity: .3; }
+.flecks path { transition: fill .6s; } body.burnt #board .flecks path { fill: #8A4E22; } body.burnt #board .flecks path:nth-child(2n) { fill: #6E3A18; } body.burnt #board .flecks path:nth-child(3) { fill: #B9783C; } body.burnt #board .flecks path:nth-child(5) { fill: #3B1D0E; }
 @keyframes brand { from { transform: rotate(-7deg) scale(2.2); opacity: 0; } to { transform: rotate(-7deg) scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
