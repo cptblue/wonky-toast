@@ -105,7 +105,6 @@ body.final #ok { left: 1110px; }
 #burn span { display: inline-block; flex: none; max-width: 660px; } #cover span { display: inline-block; max-width: 640px; }
 body.nolan #qr { display: none; }
 body.burnt #burn { display: flex; animation: brand .5s cubic-bezier(.3, 1.6, .5, 1); }
-.slice .crumb { transition: fill .6s; } body.burnt #board .crumb { fill: #A8662F; } body.burnt #ink { opacity: .3; }
-.flecks path { transition: fill .6s; } body.burnt #board .flecks path { fill: #8A4E22; } body.burnt #board .flecks path:nth-child(2n) { fill: #6E3A18; } body.burnt #board .flecks path:nth-child(3) { fill: #B9783C; } body.burnt #board .flecks path:nth-child(5) { fill: #3B1D0E; }
+.slice .crumb { transition: fill .6s; } body.burnt #board .crumb { fill: #A8662F; } body.burnt #ink { display: none; }
 @keyframes brand { from { transform: rotate(-7deg) scale(2.2); opacity: 0; } to { transform: rotate(-7deg) scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

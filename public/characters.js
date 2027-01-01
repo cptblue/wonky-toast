@@ -69,23 +69,8 @@
 
   // The bread. Used as the drawing paper, the QR code and the timer.
   var SLICE = 'M70 30Q20 34 22 100 24 140 50 152V930Q50 974 94 974H906Q950 974 950 930V152Q976 140 978 100 980 34 930 30Q500-22 70 30Z';
-  // Toasted flecks: little squares of crumb colour, thicker towards the crust. Same pattern every time.
-  var slices = 0; // each slice needs its own clip name, or a hidden slice breaks the others
-  function flecks(quietMiddle) {
-    var seed = 7, sets = { a: '', b: '', c: '', d: '', e: '' };
-    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    function put(k, x, y, s) { sets[k] += 'M' + x + ' ' + y + 'h' + s + 'v' + s + 'h-' + s + 'z'; }
-    for (var i = 0; i < 2600; i++) {
-      var x = 8 * Math.floor(rnd() * 117 + 4), y = 8 * Math.floor(rnd() * 113 + 5), big = rnd(), pick = rnd();
-      var edge = Math.max(Math.abs(x - 500) / 420, Math.abs(y - 500) / 440);
-      if (quietMiddle && edge < .82) continue;
-      if (rnd() > .1 + .75 * Math.pow(Math.min(1, edge), 5)) continue;
-      put(pick < .36 ? 'a' : pick < .62 ? 'b' : pick < .78 ? 'c' : pick < .9 || edge < .8 ? 'd' : 'e', x, y, big < .72 ? 8 : 16);
-    }
-    return '<g clip-path="url(#crumbs' + slices + ')" class="flecks"><path d="' + sets.a + '" fill="#FBE6BC"/><path d="' + sets.b + '" fill="#F4D79F"/><path d="' + sets.c + '" fill="#FFFEF8"/><path d="' + sets.d + '" fill="#EBC27F"/><path d="' + sets.e + '" fill="#D9A257"/></g>';
-  }
-  function slice(quietMiddle) {
-    return '<svg viewBox="-16 -16 1032 1016" class="slice" aria-hidden="true"><path class="crust" d="' + SLICE + '" fill="#F0B860" stroke="' + INK + '" stroke-width="16" stroke-linejoin="round"/><clipPath id="crumbs' + (++slices) + '"><path transform="translate(40 40) scale(.92)" d="' + SLICE + '"/></clipPath><path class="crumb" transform="translate(40 40) scale(.92)" d="' + SLICE + '" fill="#FFF6E0"/>' + flecks(quietMiddle) + '</svg>';
+  function slice() {
+    return '<svg viewBox="-16 -16 1032 1016" class="slice" aria-hidden="true"><path class="crust" d="' + SLICE + '" fill="#F0B860" stroke="' + INK + '" stroke-width="16" stroke-linejoin="round"/><path class="crumb" transform="translate(40 40) scale(.92)" d="' + SLICE + '" fill="#FFF6E0"/></svg>';
   }
   // 0 = barely warm, 1 = charcoal
   function burn(t) {

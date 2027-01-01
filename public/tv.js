@@ -2,7 +2,7 @@
   var T = window.Toast, esc = T.esc, S = null, endsAt = 0, faces = {}, seen = {}, lastFeed = 0, lastPhase = '', was = {}, items = [], shownItem = 0, galleryTimer = null;
   function $(id) { return document.getElementById(id); }
   var pad = new window.Pad($('ink')), art = new window.Pad($('art'));
-  Array.prototype.forEach.call(document.querySelectorAll('.bread'), function (b) { b.innerHTML = T.slice(b.parentNode.id === 'qr'); });
+  Array.prototype.forEach.call(document.querySelectorAll('.bread'), function (b) { b.innerHTML = T.slice(); });
   var crust = document.querySelector('#board .crust');
   function fit() { var k = Math.min(innerWidth / 1920, innerHeight / 1080); $('stage').style.transform = 'scale(' + k + ')'; }
   addEventListener('resize', fit); fit();
