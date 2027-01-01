@@ -22,14 +22,16 @@ No home server and no technical bits needed, just a laptop and a TV.
 | Windows | [Wonky-Toast-Windows.zip](https://github.com/cptblue/wonky-toast/releases/latest/download/Wonky-Toast-Windows.zip) | Yes, on a real PC |
 | Mac with an Apple chip (M1 or newer) | [Wonky-Toast-Mac-Apple-chip.zip](https://github.com/cptblue/wonky-toast/releases/latest/download/Wonky-Toast-Mac-Apple-chip.zip) | **Not yet.** Automatic tests only |
 | Mac with an Intel chip | [Wonky-Toast-Mac-Intel.zip](https://github.com/cptblue/wonky-toast/releases/latest/download/Wonky-Toast-Mac-Intel.zip) | **Not yet.** Automatic tests only |
+| Linux PC | [Wonky-Toast-Linux.tar.gz](https://github.com/cptblue/wonky-toast/releases/latest/download/Wonky-Toast-Linux.tar.gz) | **Not yet.** Automatic tests only |
+| Raspberry Pi (64-bit) | [Wonky-Toast-Raspberry-Pi.tar.gz](https://github.com/cptblue/wonky-toast/releases/latest/download/Wonky-Toast-Raspberry-Pi.tar.gz) | **Not yet.** Automatic tests only |
 
-1. Unzip it and double-click **Wonky Toast**. The game opens in your web browser.
+1. Unzip it and double-click **Wonky Toast**. The game opens in your web browser. On Linux or a Raspberry Pi, "Read me first" has the steps.
 2. Plug the laptop into the TV, or type the address it shows you into the TV's own browser.
 3. Everyone scans the toast with their phone, on the same Wi-Fi.
 
 Your computer will warn you the first time, because this is a hobby project without a paid certificate. "Read me first" in the zip explains what to click.
 
-**Got a Mac?** Please give it a go and [tell us how it went](https://github.com/cptblue/wonky-toast/issues/new), good or bad. Not sure which chip you have? Click the Apple menu, then About This Mac.
+**Got a Mac, a Linux PC or a Raspberry Pi?** Please give it a go and [tell us how it went](https://github.com/cptblue/wonky-toast/issues/new), good or bad. Not sure which chip your Mac has? Click the Apple menu, then About This Mac.
 
 ## What it looks like
 
