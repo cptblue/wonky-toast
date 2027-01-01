@@ -13,4 +13,6 @@ First public release.
 - Pinch to zoom while drawing
 - Scan again to get back in after dropping out
 - Silly awards for everyone at the end
+- Double-click downloads for Windows and Mac, no server needed
+- Full screen on Android, and Home Screen support on iPhone and iPad
 - Sound effects, countdown and burnt toast

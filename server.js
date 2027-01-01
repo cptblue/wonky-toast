@@ -1,18 +1,19 @@
 // Wonky Toast: one small server, a TV page and a phone page.
 const http = require('http');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
 const WORDS = require('./words');
 const awards = require('./awards');
+const desktop = require('./desktop');
 const { judge, blanks, norm, hintOrder } = require('./rules');
 
 const PORT = Number(process.env.PORT || 4242);
+let port = PORT; // the download moves along one if something else is using it
 const SPEED = Number(process.env.SPEED || 1); // tests run the clock faster
-const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
+const DATA = process.env.DATA_DIR || desktop.dataDir();
 const WORD_FILE = path.join(DATA, 'family-words.txt');
 const ICONS = ['toaster', 'teabag', 'sock', 'bin', 'looroll', 'pigeon', 'jelly', 'cone', 'cheese', 'cactus', 'egg', 'glove'];
 const COLOURS = ['#FF5C8A', '#FF7A3D', '#FFC928', '#A6DB3A', '#2FCB7A', '#2BD4C4', '#4FB8FF', '#8C9AFF', '#B98AFF', '#FF9BE3', '#E9A36B', '#D5D8E2'];
@@ -23,14 +24,8 @@ const MAX_CONNECTIONS = 60; // twelve players, a few tellies and plenty of recon
 const PICK_MS = 20000, REVEAL_MS = 15000, STEAL_MS = 20000;
 
 /* ---------- web pages ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
-const PUBLIC = path.join(__dirname, 'public');
-
-function lanAddress() {
-  for (const list of Object.values(os.networkInterfaces()))
-    for (const n of list) if (n.family === 'IPv4' && !n.internal) return n.address;
-  return 'localhost';
-}
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+let lan = 'localhost'; // worked out when the server starts
 // Inside Docker the only address we can see is the container's own, which is no use to a phone.
 const IN_DOCKER = fs.existsSync('/.dockerenv');
 function joinUrl(req) {
@@ -38,7 +33,7 @@ function joinUrl(req) {
   const host = String(req.headers.host || '');
   const ok = /^[a-z0-9.\-]+(:\d+)?$/i.test(host) && !/^(localhost|127\.)/i.test(host);
   if (ok) return 'http://' + host + '/';
-  return IN_DOCKER ? '' : 'http://' + lanAddress() + ':' + PORT + '/';
+  return IN_DOCKER ? '' : 'http://' + lan + ':' + port + '/';
 }
 
 const server = http.createServer(async (req, res) => {
@@ -51,7 +46,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(svg);
     }
     if (url === '/join-url') {
-      res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store', 'X-Wonky-Toast': '1' });
       return res.end(joinUrl(req));
     }
     let file = url;
@@ -59,10 +54,10 @@ const server = http.createServer(async (req, res) => {
     if (url === '/') file = /SMART-TV|SmartTV|Tizen.*TV|Web0S|BRAVIA|AFT[A-Z]/i.test(req.headers['user-agent'] || '') ? '/tv.html' : '/play.html';
     if (url === '/tv') file = '/tv.html';
     if (url === '/play') file = '/play.html';
-    const full = path.join(PUBLIC, path.normalize(decodeURIComponent(file)));
-    if (!full.startsWith(PUBLIC + path.sep) || !TYPES[path.extname(full)]) throw new Error('no');
-    const body = await fs.promises.readFile(full);
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(full)], 'Cache-Control': full.endsWith('woff2') ? 'max-age=604800' : 'no-cache' });
+    const type = TYPES[path.extname(file)];
+    if (!type) throw new Error('no');
+    const body = await desktop.page(file);
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': /woff2|png/.test(path.extname(file)) ? 'max-age=604800' : 'no-cache' });
     res.end(body);
   } catch (e) {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
@@ -418,6 +413,7 @@ function ours(req) {
   return false;
 }
 const wss = new WebSocketServer({ server, maxPayload: 64 * 1024, verifyClient: info => ours(info.req) });
+wss.on('error', () => {}); // the web server deals with start-up problems, see the end of this file
 wss.on('connection', ws => {
   if (wss.clients.size > MAX_CONNECTIONS) return ws.close(1013, 'Too many connections');
   ws.alive = true;
@@ -545,11 +541,28 @@ function handle(ws, m) {
   }
 }
 
-server.listen(PORT, () => {
+/* ---------- start ---------- */
+function ready() {
+  const tv = 'http://' + (IN_DOCKER ? '<address of this machine>' : lan) + ':' + port + '/tv';
   console.log('Wonky Toast is hot.');
-  console.log('  On the telly:  http://' + (IN_DOCKER ? '<address of this machine>' : lanAddress()) + ':' + PORT + '/tv');
+  console.log('  On the telly:  ' + tv);
   console.log('  On phones:     scan the toast');
+  if (!desktop.packaged) return;
+  console.log('\nThe game should open in your web browser. Plug this computer into your TV, or type that address into the TV\'s own browser.');
+  console.log('If your computer asks whether to let Wonky Toast use your network, say yes, or phones can\'t join.');
+  console.log('\nKeep this window open while you play. Close it to stop.');
+  desktop.openBrowser(tv);
+}
+server.on('error', async e => {
+  if (e.code !== 'EADDRINUSE') { console.error('Could not start:', e.message); return process.exit(1); }
+  if (!desktop.packaged) { console.error('Something else is using port ' + port + '. Try another, for example PORT=5000.'); return process.exit(1); }
+  // Opened twice? Show the game that's already running.
+  if (await desktop.alreadyHere(port)) { console.log('Wonky Toast is already running, so here it is.'); desktop.openBrowser('http://' + lan + ':' + port + '/tv'); return setTimeout(() => process.exit(0), 3000); }
+  if (port >= PORT + 10) { console.error('Could not find a free port.'); return setTimeout(() => process.exit(1), 10000); }
+  port++; server.listen(port);
 });
+server.on('listening', ready);
+desktop.address().then(a => { lan = a; server.listen(port); });
 
 // Stop promptly when Docker asks
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => process.exit(0));

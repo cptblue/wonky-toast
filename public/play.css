@@ -104,4 +104,5 @@ body.hurry .secs { background: #fff; border: 4px solid var(--ink); border-radius
 #sheet { display: none; } body.draw.sheet #sheet { display: block; position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 5; overflow: auto; background: var(--me); padding: 26px 18px; } #sheet .folk { max-width: 560px; margin: 18px auto; } #notyet { display: block; margin: 0 auto; }
 #fix { margin-top: 22px; text-align: center; } #fix .folk { margin-top: 10px; } #fix .chara { max-width: 60px; }
 @media (orientation: portrait) { body.draw.spoken main { max-width: min(700px, calc(100dvh - 286px)); min-width: min(100%, 300px); padding-top: 4px; padding-bottom: 6px; } .spoken #paper { margin: 4px auto 8px; } .spoken #inks { gap: 5px 7px; } .spoken #inks button { height: 36px; } .spoken #row2 { margin-top: 8px; } .spoken #nibs button { height: 42px; } .spoken #row2 > button { padding: 5px 10px 7px; } .spoken #gotit { margin-top: 8px; padding: 7px 10px 9px; } }
+#full { display: block; margin: 16px auto 0; } #hometip { margin-top: 16px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

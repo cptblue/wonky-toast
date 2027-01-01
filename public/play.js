@@ -48,6 +48,15 @@
   $('more').onclick = () => rounds(S.settings.rounds + 1);
   $('phrases').onclick = e => { const b = e.target.closest('button'); if (b) send({ t: 'set', phrases: b.dataset.p === '1' }); };
   $('claims').onclick = e => { const b = e.target.closest('button'); if (b) send({ t: 'claim', id: b.dataset.id }); };
+  // Android and computers can go full screen. iPhones and iPads need the Home Screen instead:
+  // iPhones don't allow it, and on iPads swiping down to draw would close it.
+  const root = document.documentElement, goFull = root.requestFullscreen || root.webkitRequestFullscreen;
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const asApp = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  $('hometip').style.display = apple && !asApp ? '' : 'none';
+  const paintFull = () => { $('full').style.display = goFull && !apple && !asApp && !(document.fullscreenElement || document.webkitFullscreenElement) ? '' : 'none'; };
+  $('full').onclick = () => { const r = goFull.call(root); if (r && r.catch) r.catch(() => {}); };
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, paintFull)); paintFull();
   const pick = (box, fn) => { $(box).onclick = e => { const b = e.target.closest('button'); if (b) fn(b.dataset); }; };
   pick('devices', d => { $('hostmsg').textContent = ''; send({ t: 'set', devices: d.d }); });
   pick('solo', d => send({ t: 'set', teams: d.m === '1' }));

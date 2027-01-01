@@ -21,7 +21,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/rules.js && node test/awards.js && node test/game.js && node test/modes.js"
+    "test": "node test/rules.js && node test/awards.js && node test/game.js && node test/modes.js",
+    "desktop": "node desktop/build.js && node desktop/test.js"
   },
   "engines": {
     "node": ">=18"
@@ -29,5 +30,8 @@
   "dependencies": {
     "qrcode": "^1.5.4",
     "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

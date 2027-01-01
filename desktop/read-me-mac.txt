@@ -1,0 +1,30 @@
+WONKY TOAST FOR MAC
+
+FIRST TIME
+
+Double-click "Wonky Toast". Your Mac will say it cannot check it. That is
+because this is a hobby project without a paid certificate.
+
+Close the message, open System Settings, then Privacy & Security, scroll down
+and click "Open Anyway".
+
+If your Mac asks to find devices on your network, allow it.
+
+HOW TO PLAY
+
+1. The game opens in your web browser. That page is for the TV.
+2. Plug this computer into your TV, or type the address shown in the window
+   into the web browser on the TV itself.
+3. Click the page once for sound and full screen.
+4. Everyone scans the toast with their phone. They need to be on the same
+   Wi-Fi as this computer, and not the guest Wi-Fi.
+
+Keep the black or white window open while you play. Close it to stop.
+Stop the computer going to sleep, or the game goes with it.
+
+PHONES CAN'T JOIN?
+
+Check they are on the same Wi-Fi, and that you let Wonky Toast use your
+network when the computer asked.
+
+The code is free and open: https://github.com/cptblue/wonky-toast

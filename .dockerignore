@@ -1,7 +1,9 @@
 node_modules
 data
+build
 .git
 .github
 docs
 test
+desktop
 *.md

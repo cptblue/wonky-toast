@@ -22,7 +22,18 @@ A daft drawing-and-guessing party game for your telly and everyone's phones. One
 | --- | --- | --- | --- |
 | ![The host's phone, choosing devices and teams](docs/phone-setup.png) | ![A phone saying who to pass it to](docs/phone-pass.png) | ![The drawing screen on a phone](docs/phone-draw.png) | ![Tapping whoever shouted the answer first](docs/phone-who.png) |
 
-## Install
+## Just want to play?
+
+No home server and no technical bits needed, just a laptop and a TV.
+
+1. Download the zip for Windows or Mac from the [Releases page](https://github.com/cptblue/wonky-toast/releases).
+2. Unzip it and double-click **Wonky Toast**. The game opens in your web browser.
+3. Plug the laptop into the TV, or type the address it shows you into the TV's own browser.
+4. Everyone scans the toast.
+
+Your computer will warn you the first time, because this is a hobby project without a paid certificate. "Read me first" in the zip explains what to click.
+
+## Install it on a home server
 
 You need a computer that stays on, such as a home server, with [Docker](https://docs.docker.com/get-docker/).
 
@@ -80,6 +91,7 @@ Guessing while the pen is moving earns the word's points plus up to 100 for spee
 
 - **The TV tries https and fails:** type the `http://` in full, then bookmark it. Some TV browsers try https first.
 - **Phones can't load the page:** they need to be on the same network as the server. Guest Wi-Fi usually blocks this. Check the server's firewall allows port 4242.
+- **iPhone or iPad, and the browser bars are in the way:** in Safari, tap Share, then Add to Home Screen, and open it from there. On Android, use the Full screen button in the lobby.
 - **The QR code says localhost or won't load:** open the TV page using the server's network address, not `localhost`.
 - **Port 4242 is taken:** start it with `PORT=5000 docker compose up -d --build` and use 5000 instead.
 - **Behind a reverse proxy:** pass WebSockets through and set `PUBLIC_URL` in `docker-compose.yml`. Without it, the game may refuse connections as coming from another website.
@@ -107,6 +119,7 @@ Fork it, change it, do what you like with it.
 | `public/sounds.js` | Every sound effect, made in code |
 | `public/tv.*` | The TV page. Keep the code old-fashioned, as TV browsers can be years behind |
 | `public/play.*` | The phone page |
+| `desktop.js`, `desktop/` | The double-click downloads. `npm run desktop` builds one, with Node.js 26 or newer |
 | `server.js`, `rules.js` | Turns, timing, scoring and guess matching |
 
 `npm test` checks the guess matching and plays full games at speed in every mode. Ideas, bug reports and new words are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
