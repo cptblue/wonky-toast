@@ -1,24 +1,30 @@
 // Swaps swearing for something off the breakfast table before it reaches the TV. The host can switch it off.
 // It only changes what is shown. Guesses are marked on what was really typed, so the filter can't cost anyone points.
-// The lists are scrambled (ROT13) so nobody has to read them by accident.
+// It is only here for proper swearing and slurs. Banter like "come on, stupid" is meant to get through.
+// The host can add words, or let some through, from the settings. The lists below are scrambled (ROT13) so nobody has to read them by accident.
 const flip = s => s.replace(/[a-z]/g, c => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97));
-const ANYWHERE = flip('shpx shx phag fuvg jnax obyybpx avttre avttn snttbg nefrubyr nffubyr ovgpu qvpxurnq xabournq oryyraq gjng zbgures wvmm pbpxfhpx').split(' '); // caught inside longer words too
-const WHOLE = new Set(flip('spx sphx fug fuvgr cvff cvffrq cvffvat cvffre nefr nefrf nefrq onfgneq onfgneqf pbpx pbpxf qvpx qvpxf cevpx cevpxf gvg gvgf gvggvrf fyhg fynt fyntf fyhggl juber juberf phz qvyqb qvyqbf cbea cravf cravfrf intvan intvanf chffl encr encrq encvfg zvatre ohttre ohttref srpx cbbsgre cnxv cnxvf jbt jbtf fcvp fcvpf xvxr xvxrf pbba pbbaf puvax puvaxf tbbx tbbxf tlcb tlccb cvxrl cvxrlf genaal genaavrf ergneq ergneqf ergneqrq fcnfgvp fcnfgvpf fcnm fcnmm zbat').split(' ')); // only on their own
+const ANYWHERE = flip('shpx shx phag fuvg jnax obyybpx nefrubyr qvpxurnq xabournq oryyraq gjng ovgpu avttre avttn snttbg').split(' '); // caught inside longer words too
+const WHOLE = new Set(flip('spx sphx fug fuvgr cvff cvffrq cvffvat onfgneq onfgneqf pbpx pbpxf qvpx qvpxf cevpx cevpxf fyhg fyhgf fynt fyntf juber juberf encr encrq encvfg cbbsgre cnxv cnxvf jbt jbtf fcvp fcvpf xvxr xvxrf pbba pbbaf puvax puvaxf tbbx tbbxf tlcb tlccb cvxrl cvxrlf genaal genaavrf ergneq ergneqf ergneqrq fcnfgvp fcnfgvpf fcnm fcnmm').split(' ')); // only on their own
 const INNOCENT = flip('fphagubecr fuvvgnxr fuvgnxr fuvugmh fuvgmh zvfuvg fjnax gjngre gjngpu').split(' '); // have one of the above inside them by bad luck
-const EXTRA = new Set([]); // your own additions, in plain letters: whole words, lower case
+let added = new Set(), allowed = new Set(); // the host's own choices
 const SWAPS = ['crumpet', 'muffin', 'teacake', 'marmalade', 'butter', 'bagel', 'crumbs', 'custard', 'kipper', 'porridge'];
 
 const LOOKALIKE = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'i' };
-const all = [...ANYWHERE, ...WHOLE];
+const letters = s => s.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+// Turns whatever was typed in the box into a tidy list
+const list = text => [...new Set(String(text || '').split(/[\s,]+/).map(letters).filter(w => w.length > 1))].slice(0, 200);
+function choose(o) { added = new Set(list(o.add)); allowed = new Set(list(o.allow)); }
+const has = (set, w) => set.has(w) || (w.endsWith('s') && set.has(w.slice(0, -1)));
 function check(w) {
-  if (!w) return false;
+  if (!w || has(allowed, w)) return false;
+  if (has(added, w)) return true;
   const rest = INNOCENT.reduce((a, x) => a.split(x).join(' '), w);
-  return WHOLE.has(rest) || EXTRA.has(rest) || ANYWHERE.some(x => rest.includes(x));
+  return WHOLE.has(rest) || ANYWHERE.some(x => !allowed.has(x) && rest.includes(x));
 }
 function rude(token) {
   const t = token.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), plain = t.replace(/^[^a-z0-9@$*]+|[^a-z0-9@$*]+$/g, '');
   // With stars in it, a star can be any letter
-  if (/^[a-z]+\*+[a-z]*$/.test(plain)) { const r = new RegExp('^' + plain.replace(/\*/g, '[a-z]') + '$'); if (all.some(x => r.test(x))) return true; }
+  if (/^[a-z]+\*+[a-z]*$/.test(plain)) { const r = new RegExp('^' + plain.replace(/\*/g, '[a-z]') + '$'); if ([...allowed].some(x => r.test(x))) return false; if ([...ANYWHERE, ...WHOLE, ...added].some(x => r.test(x))) return true; }
   return [plain, t].some(v => {
     const a = v.replace(/[0134578@$!|]/g, c => LOOKALIKE[c]).replace(/[^a-z]/g, '');
     if (check(a)) return true;
@@ -38,4 +44,4 @@ function clean(text, random = Math.random) {
     });
 }
 const isRude = text => clean(text) !== String(text);
-module.exports = { clean, isRude };
+module.exports = { clean, isRude, choose, list };

@@ -86,6 +86,9 @@
   let wordsTouched = false;
   $('words').oninput = () => { wordsTouched = true; $('savewords').textContent = 'Save words'; };
   $('savewords').onclick = () => send({ t: 'words', text: $('words').value });
+  let filterTouched = false;
+  [$('fadd'), $('fallow')].forEach(b => { b.oninput = () => { filterTouched = true; $('savefilter').textContent = 'Save list'; }; });
+  $('savefilter').onclick = () => send({ t: 'filter', add: $('fadd').value, allow: $('fallow').value });
   $('kick').onclick = e => { const b = e.target.closest('button'); if (b && confirm('Remove ' + b.textContent + '?')) send({ t: 'remove', id: b.dataset.id }); };
   let poked = '';
   [$('poke'), $('poke2')].forEach(b => { b.onclick = () => {
@@ -240,6 +243,8 @@
       }
       document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.k === S.settings.theme));
       if (S.familyWords && !wordsTouched) $('words').value = S.familyWords.join('\n');
+      if (S.filter && !filterTouched) { $('fadd').value = S.filter.add; $('fallow').value = S.filter.allow; }
+      $('filterbox').style.display = S.settings.clean ? '' : 'none';
       $('kick').innerHTML = S.players.filter(p => p.id !== me.id).map(p => `<button type="button" data-id="${p.id}">${esc(p.name)}</button>`).join('') || '<p>Nobody else is here yet.</p>';
     }
     if (screen === 'pass') { $('passface').innerHTML = T.character(a.icon, T.mix(a.colour, '#FFFFFF', .45), 'think'); $('passline').textContent = a.id === me.id && !sharers.length ? 'Your turn' : `Pass it to ${a.name}`; $('ready').textContent = `I’m ${a.name}, I’m ready`; }
@@ -308,6 +313,7 @@
       if (m.t === 'pts') peek.add(m);
       if (m.t === 'undo') peek.undo();
       if (m.t === 'saved') { wordsTouched = false; $('savewords').textContent = `Saved ${m.n} word${m.n === 1 ? '' : 's'}`; }
+      if (m.t === 'filtered') { filterTouched = false; $('savefilter').textContent = 'Saved'; }
       if (m.t === 'verdict' && m.kind !== 'got') $('verdict').textContent = m.kind === 'close' ? `So close! “${m.text}” is nearly it.` : `Not “${m.text}”.`;
       if (m.t === 'removed') { token = null; store.set('toast-token', ''); }
       if (m.t === 'elsewhere') { stopped = true; document.body.className = 'wait'; document.querySelector('#wait .big').textContent = 'You’re playing in another tab. Close this one.'; }

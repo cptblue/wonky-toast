@@ -8,7 +8,7 @@ const QRCode = require('qrcode');
 const WORDS = require('./words');
 const awards = require('./awards');
 const desktop = require('./desktop');
-const { clean, isRude } = require('./clean');
+const swearing = require('./clean'), { clean, isRude } = swearing;
 const { judge, blanks, norm, hintOrder } = require('./rules');
 
 const PORT = Number(process.env.PORT || 4242);
@@ -16,6 +16,7 @@ let port = PORT; // the download moves along one if something else is using it
 const SPEED = Number(process.env.SPEED || 1); // tests run the clock faster
 const DATA = process.env.DATA_DIR || desktop.dataDir();
 const WORD_FILE = path.join(DATA, 'family-words.txt');
+const FILTER_FILE = path.join(DATA, 'swear-filter.json');
 const USED_FILE = path.join(DATA, 'used-words.txt');
 const ICONS = ['toaster', 'teabag', 'sock', 'bin', 'looroll', 'pigeon', 'jelly', 'cone', 'cheese', 'cactus', 'egg', 'glove', 'pancakes', 'waffle', 'goose'];
 const COLOURS = ['#FF5C8A', '#FF7A3D', '#FFC928', '#A6DB3A', '#2FCB7A', '#2BD4C4', '#4FB8FF', '#8C9AFF', '#B98AFF', '#FF9BE3', '#E9A36B', '#D5D8E2'];
@@ -74,6 +75,8 @@ const lurkers = new Set(); // phones that haven't joined yet
 const settings = { last: 60, draw: 90, rounds: 3, theme: 'jam', phrases: false, sound: 2, devices: 'own', teams: false, packs: Object.keys(WORDS.packs), clean: true, music: true };
 let familyWords = [];
 try { familyWords = cleanWords(fs.readFileSync(WORD_FILE, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') console.error('Could not load family words:', e.message); }
+let filter = { add: '', allow: '' }; // the host's own additions, and words to let through
+try { const f = JSON.parse(fs.readFileSync(FILTER_FILE, 'utf8')); filter = { add: str(f.add), allow: str(f.allow) }; swearing.choose(filter); } catch (e) { if (e.code !== 'ENOENT') console.error('Could not load the swear filter:', e.message); }
 
 const fresh = () => ({
   phase: 'lobby', round: 0, queue: [], artist: null, word: null, level: null, choices: [],
@@ -135,7 +138,7 @@ function view(p) {
       s.judge = g.phase === 'reveal' ? g.judged : shouters().map(q => q.id);
     }
     if (g.word && (atPen(p) || p.got)) s.word = g.word;
-    if (p.host && g.phase === 'lobby') { s.familyWords = familyWords; s.packs = PACKS; }
+    if (p.host && g.phase === 'lobby') { s.familyWords = familyWords; s.packs = PACKS; s.filter = filter; }
   }
   return s;
 }
@@ -549,6 +552,14 @@ function handle(ws, m) {
       fs.mkdirSync(DATA, { recursive: true });
       fs.writeFileSync(WORD_FILE, familyWords.join('\n') + '\n');
       send(ws, { t: 'saved', n: familyWords.length });
+      return push();
+    }
+    case 'filter': {
+      filter = { add: swearing.list(str(m.add)).join('\n'), allow: swearing.list(str(m.allow)).join('\n') };
+      swearing.choose(filter);
+      fs.mkdirSync(DATA, { recursive: true });
+      fs.writeFileSync(FILTER_FILE, JSON.stringify(filter, null, 2) + '\n');
+      send(ws, { t: 'filtered' });
       return push();
     }
     case 'team': { const q = players.get(m.id); if (q && g.phase === 'lobby') { q.team = 1 - q.team; push(); } return; }

@@ -38,7 +38,7 @@ body.ishost #host { display: block; }
 .opt button.on { background: var(--ink); color: #fff; }
 #themes button { height: 46px; } #themes button.on { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--ink); }
 #host details { margin-top: 16px; } summary { padding: 10px 14px 12px; cursor: pointer; }
-details p { margin: 10px 0; } #savewords { margin-top: 8px; } #kick button { margin: 10px 8px 0 0; }
+details p { margin: 10px 0; } #savewords, #savefilter { margin-top: 8px; } #filterbox label { display: block; margin: 12px 0 6px; } #kick button { margin: 10px 8px 0 0; }
 #choices button { display: flex; width: 100%; align-items: center; justify-content: space-between; text-align: left; gap: 14px; margin-top: 14px; padding: 18px; font-size: 21px; line-height: 1.25; }
 #choices small { flex: none; font: 800 15px/1.2 Rounded; text-align: right; }
 #pick .big { margin: 24px 0 6px; } .note { text-align: center; margin-top: 18px; }

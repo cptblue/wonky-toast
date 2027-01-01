@@ -49,7 +49,13 @@
         <div id="stepper"><button type="button" id="less" aria-label="Fewer rounds"><svg viewBox="0 0 24 24"><path d="M4 8l8 9 8-9"/></svg></button><strong id="count"></strong><button type="button" id="more" aria-label="More rounds"><svg viewBox="0 0 24 24"><path d="M4 16l8-9 8 9"/></svg></button></div></div>
       <div class="opt"><span>Words <em id="packn"></em></span><div id="packs"></div><p class="tiny">Tap to switch a pack on or off.</p></div>
       <div class="opt"><span>Silly phrases, 250 points. Best on a tablet</span><div data-yes="phrases"></div></div>
-      <div class="opt"><span>Swear filter. Swaps rude words for breakfast</span><div data-yes="clean"></div></div>
+      <div class="opt"><span>Swear filter. Swaps rude words for breakfast</span><div data-yes="clean"></div>
+        <details id="filterbox"><summary>Change the swear list</summary>
+          <p>It already covers the usual British ones and slurs. Banter like “stupid” is fine.</p>
+          <label for="fadd">Swap these too, one per line</label><textarea id="fadd" rows="3" autocapitalize="off"></textarea>
+          <label for="fallow">Let these through, one per line</label><textarea id="fallow" rows="3" autocapitalize="off"></textarea>
+          <button id="savefilter" type="button">Save list</button>
+        </details></div>
       <div class="opt"><span>TV sound</span><div data-set="sound"></div></div>
       <div class="opt"><span>Music while someone draws</span><div data-yes="music"></div></div>
       <div class="opt"><span>TV colour</span><div id="themes"></div></div>

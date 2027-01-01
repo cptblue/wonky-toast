@@ -55,8 +55,9 @@ const ICONS = ['toaster', 'teabag', 'sock'], COL = ['#FF5C8A', '#FF7A3D', '#FFC9
   a.ws.close(); const back = client({ t: 'hello', token: a.token }); ps[ps.indexOf(a)] = back;
   await until(() => back.s && back.s.word === word && back.strokes.length === 1, 'artist gets word and drawing back');
   back.send({ t: 'guess', text: word }); await sleep(40); assert.strictEqual(tv.s.players.find(p => p.id === back.s.me).score, 0, 'artist cannot guess');
-  const potty = ps.find(p => p !== back); potty.send({ t: 'guess', text: 'what the ' + rude }); await until(() => tv.s.feed.length, 'guess shown');
-  assert(tv.s.feed[0].text.startsWith('what the ') && !JSON.stringify(tv.msgs).includes(rude), 'swearing swapped'); await sleep(30);
+  ps[0].send({ t: 'filter', add: 'wazzock', allow: '' }); await until(() => ps[0].msgs.some(m => m.t === 'filtered'), 'swear list saved');
+  const potty = ps.find(p => p !== back); potty.send({ t: 'guess', text: 'what the ' + rude + ' wazzock' }); await until(() => tv.s.feed.length, 'guess shown');
+  assert(tv.s.feed[0].text.startsWith('what the ') && !/wazzock/.test(JSON.stringify(tv.msgs)) && !JSON.stringify(tv.msgs).includes(rude), 'swearing swapped'); await sleep(30);
   for (const p of ps) if (p !== back) p.send({ t: 'guess', text: word });
   await until(() => tv.s.phase === 'reveal', 'everyone got it'); assert.strictEqual(tv.s.word, word);
   assert(tv.s.players.every(p => p.gain > 0), 'everyone scored');
@@ -76,7 +77,7 @@ const ICONS = ['toaster', 'teabag', 'sock'], COL = ['#FF5C8A', '#FF7A3D', '#FFC9
   await new Promise(r => { srv.once('exit', r); srv.kill(); });
   srv = boot(); await new Promise(r => srv.stdout.once('data', r));
   const host = client({ t: 'hello' }); await until(() => host.s, 'after restart'); host.send({ t: 'join', name: 'Again', icon: 'egg', colour: '#2FCB7A' });
-  await until(() => host.s.me, 'rejoin'); assert.deepStrictEqual(host.s.familyWords, ['wobbly uncle', 'big shed'], 'family words kept');
+  await until(() => host.s.me, 'rejoin'); assert.deepStrictEqual(host.s.familyWords, ['wobbly uncle', 'big shed'], 'family words kept'); assert.strictEqual(host.s.filter.add, 'wazzock', 'swear list kept');
   // packs can be switched off, except the last one, and words never repeat until a pack runs out, even after a restart
   const { packs } = require('../words'), { norm } = require('../rules'), before = fs.readFileSync(path.join(dir, 'used-words.txt'), 'utf8').trim().split('\n');
   assert(before.length >= 9, 'offered words remembered');

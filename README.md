@@ -82,7 +82,7 @@ With a shared device or teams, the first correct answer ends the turn.
 
 **Words:** mix all six packs or switch some off: Everyday, Animals, Food, Out and about, Holidays and parties, Make-believe. Words you've been offered don't come back until you've been through the rest.
 
-**Swear filter:** swaps rude words for breakfast items before they reach the TV. It's on to start with. It catches the usual ones, not every one ever invented, and your guess is still marked on what you typed.
+**Swear filter:** swaps rude words for breakfast items before they reach the TV. It's on to start with. It covers the usual British swearing and slurs, and leaves banter alone. The host can add words, let some through, or switch it off. Your guess is still marked on what you typed.
 
 **Music:** three little tunes take turns while somebody draws. Switch them off if they get stuck in your head.
 
