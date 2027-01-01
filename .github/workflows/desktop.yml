@@ -58,6 +58,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" *.zip --repo "$GITHUB_REPOSITORY" --title "Wonky Toast $GITHUB_REF_NAME" --generate-notes
+      - name: Add the downloads to the release
+        run: |
+          # A release made on the GitHub website already exists by now. A tag pushed from a computer has none yet.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Wonky Toast $GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" *.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
