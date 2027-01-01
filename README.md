@@ -6,13 +6,21 @@ A daft drawing-and-guessing party game for your telly and everyone's phones. One
 
 ![The lobby on the TV, with players waiting and a QR code on a slice of toast](docs/lobby.png)
 
-- 2 to 12 players, on any phone or tablet with a browser. Nothing to install.
+- 2 to 12 players, on any phone or tablet with a browser. Nothing to install on them.
+- Not enough phones? Pass one round, and everyone else shouts.
+- Play solo or in teams, where the other side can steal your answer.
 - Runs entirely on your home network. No accounts, no cloud, no tracking.
 - Twelve characters with opinions, including a toaster, a wheelie bin and an odd sock.
 
 | Guessing | Nobody got it |
 | --- | --- |
 | ![A drawing in progress on the TV with guesses appearing beside it](docs/drawing.png) | ![Burnt toast with an insult branded into it](docs/burnt.png) |
+| **Stealing in teams** | **Awards for everyone** |
+| ![The other team being asked to steal the answer, with two hint letters showing](docs/steal.png) | ![The final scores, with a silly award for every player](docs/awards.png) |
+
+| Setting up | Passing it round | Drawing | Who got it? |
+| --- | --- | --- | --- |
+| ![The host's phone, choosing devices and teams](docs/phone-setup.png) | ![A phone saying who to pass it to](docs/phone-pass.png) | ![The drawing screen on a phone](docs/phone-draw.png) | ![Tapping whoever shouted the answer first](docs/phone-who.png) |
 
 ## Install
 
@@ -34,16 +42,33 @@ No Docker? With Node.js 18 or newer, run `npm ci` then `npm start` instead.
 
 Any screen works as the TV: a laptop plugged into one is fine.
 
+## Ways to play
+
+The first person in picks these from their own screen.
+
+**Who has a phone or tablet?**
+
+- **Everyone:** each person draws and guesses on their own.
+- **Just this one:** add everybody on one device and pass it to whoever is drawing. Everyone else shouts, and the artist taps the first person to get it. Tapped the wrong face? You can put it right straight afterwards.
+- **A mix:** people with phones type, and people sharing one shout.
+
+**How are you playing?**
+
+- **Solo:** everyone for themselves.
+- **Teams:** Team Butter against Team Jam. Your own team guesses first. If they run out of time, the other side gets one guess to steal it. You need at least two players on each side.
+
+With a shared device or teams, the first correct answer ends the turn.
+
 ## How a turn goes
 
 1. The artist picks one of three: a short word (100), a longer word (150) or a double word (200). Silly phrases (250) and your own family words (150) appear as extra choices if the host adds them.
 2. They draw, and it appears on the TV as they go. Guessing is open from the first stroke.
-3. When they tap Done, or run out of drawing time, the last-chance countdown starts. Two hint letters appear along the way.
+3. When they tap Done, or run out of drawing time, the last-chance countdown starts. Hint letters appear as it runs: the first letter of each word, then random ones, up to half the answer.
 4. The answer is revealed, along with the wrong guesses.
 
 After the last round, the winner is crowned, the drawings go on show and everyone gets a silly award.
 
-Guessing while the pen is moving earns the word's points plus up to 100 for speed. In the last-chance countdown it earns half the word's points plus up to 50. The artist earns half the word's points for each person who gets it.
+Guessing while the pen is moving earns the word's points plus up to 100 for speed. In the last-chance countdown it earns half the word's points plus up to 50. The artist earns half the word's points for each person who gets it. A stolen answer is worth half the word's points, and the artist gets nothing.
 
 ## Tips
 
@@ -84,7 +109,7 @@ Fork it, change it, do what you like with it.
 | `public/play.*` | The phone page |
 | `server.js`, `rules.js` | Turns, timing, scoring and guess matching |
 
-`npm test` checks the guess matching and plays a full game at speed. Ideas, bug reports and new words are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+`npm test` checks the guess matching and plays full games at speed in every mode. Ideas, bug reports and new words are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

@@ -84,6 +84,7 @@
     icons: Object.keys(BODIES), iconName: function (i) { return BODIES[i].n; }, moods: Object.keys(FACES),
     colours: ['#FF5C8A', '#FF7A3D', '#FFC928', '#A6DB3A', '#2FCB7A', '#2BD4C4', '#4FB8FF', '#8C9AFF', '#B98AFF', '#FF9BE3', '#E9A36B', '#D5D8E2'],
     esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); },
+    teams: [{ n: 'Team Butter', bg: '#FFD93B' }, { n: 'Team Jam', bg: '#FF6F9C' }],
     themes: {
       jam: { n: 'Jam', bg: '#FF3D72', alt: '#E4215B', pop: '#FFD93B' },
       custard: { n: 'Custard', bg: '#FFC61A', alt: '#F5AE00', pop: '#FF5A4D', on: INK },

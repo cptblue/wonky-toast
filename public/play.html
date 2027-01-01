@@ -28,8 +28,18 @@
   <section id="lobby">
     <button id="poke" class="poke" aria-label="Pull a face"></button>
     <p class="big" id="lobbyline"></p>
+    <div id="sharing">
+      <h2>Who else is using this device?</h2>
+      <div id="sharers" class="folk"></div>
+      <form id="addform"><button type="button" id="addface" aria-label="Change character"></button><input id="addname" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Their name" aria-label="Their name"><button>Add</button></form>
+      <p class="tiny">Tap the face to change it.</p>
+    </div>
+    <p id="hostmsg" role="alert"></p>
     <div id="host">
       <h2>You’re in charge</h2>
+      <div class="opt"><span>Who has a phone or tablet?</span><div id="devices"><button type="button" data-d="own">Everyone</button><button type="button" data-d="one">Just this one</button><button type="button" data-d="mix">A mix</button></div><p class="tiny" id="devline"></p></div>
+      <div class="opt"><span>How are you playing?</span><div id="solo"><button type="button" data-m="0">Solo</button><button type="button" data-m="1">Teams</button></div></div>
+      <div id="sidesbox"><p class="tiny">Tap someone to swap their team.</p><div id="sides"></div><button type="button" id="shuffle">Shuffle teams</button></div>
       <div class="opt"><span>Guessing time after the pen goes down</span><div data-set="last"></div></div>
       <div class="opt"><span>Longest time to draw</span><div data-set="draw"></div></div>
       <div class="opt"><span>Rounds <em id="turns"></em></span><div id="rounds"></div>
@@ -47,12 +57,20 @@
     <button class="quiet" id="leave">Leave the game</button>
   </section>
 
+  <section id="pass"><div id="passface"></div><p class="big" id="passline"></p><p class="note">No peeking, everyone else.</p><button class="go" id="ready"></button></section>
+
+  <section id="judge">
+    <div class="bar"><strong id="jword"></strong><span class="secs"></span></div>
+    <p class="big" id="jline"></p><div class="folk" id="jfolk"></div>
+    <button class="go" id="nobody">Nobody got it</button>
+  </section>
+
   <section id="pick"><p class="big">What will you draw?</p><div id="choices"></div><p class="note">Don’t let anyone see your screen.</p></section>
 
   <section id="draw">
     <div class="bar"><strong id="word"></strong><span class="secs"></span><button id="done">Done</button></div>
     <div id="paper"><canvas id="pad" width="1000" height="1000"></canvas><button id="unzoom">Zoom out</button><p id="tip">Pinch to zoom in</p></div>
-    <div id="tools"><div id="inks"></div><div id="row2"><div id="nibs"></div><button id="undo">Undo</button><button id="bin">Clear</button></div></div>
+    <div id="tools"><div id="inks"></div><div id="row2"><div id="nibs"></div><button id="undo">Undo</button><button id="bin">Clear</button></div><button id="gotit">Someone got it!</button></div>
   </section>
 
   <section id="guess">
@@ -62,7 +80,9 @@
     <div id="peek"><canvas id="view" width="700" height="700"></canvas></div>
   </section>
 
-  <section id="idle"><button id="poke2" class="poke" aria-label="Pull a face"></button><p class="big" id="idleline"></p><p id="idlesub"></p><div id="award"><span>Your award</span><strong></strong><p></p></div><button class="go" id="next">Next</button></section>
+  <section id="idle"><button id="poke2" class="poke" aria-label="Pull a face"></button><p class="big" id="idleline"></p><p id="idlesub"></p><div id="fix"><p>Wrong person? Tap who really got it.</p><div class="folk" id="ffolk"></div></div><div id="award"></div><button class="go" id="next">Next</button></section>
+
+  <div id="sheet"><p class="big">Who got it first?</p><div class="folk" id="sfolk"></div><button id="notyet">Nobody yet, keep drawing</button></div>
 
   <details id="hostmenu"><summary>Host</summary><button id="skip">Skip this turn</button><button id="end">End the game</button></details>
   <p id="lost">Reconnecting</p>

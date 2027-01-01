@@ -111,4 +111,13 @@ body.nolan #qr { display: none; }
 body.burnt #burn { display: flex; animation: brand .5s cubic-bezier(.3, 1.6, .5, 1); }
 .slice .crumb { transition: fill .6s; } body.burnt #board .crumb { fill: #A8662F; } body.burnt #ink { display: none; }
 @keyframes brand { from { transform: rotate(-7deg) scale(2.2); opacity: 0; } to { transform: rotate(-7deg) scale(1); opacity: 1; } }
+/* Teams */
+#teams { display: flex; flex: none; } #teams:empty { display: none; }
+#teams div, .sides div { flex: 1; display: flex; justify-content: space-between; color: var(--ink); border: 6px solid var(--ink); border-radius: 20px; padding: 6px 18px 9px; font: 400 28px/1.3 Mochiy; white-space: nowrap; }
+#teams { margin-bottom: 16px; } #teams div:first-child { margin-right: 14px; }
+.pl span.side { color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: 0 5px 2px; }
+#feed b { font-weight: 400; white-space: nowrap; background: var(--pop); border-radius: 12px; padding: 0 12px 2px; margin-left: 6px; }
+.sides { flex: 1; min-width: 0; margin: 20px 0 22px 34px; } .sides div { font-size: 44px; margin-bottom: 12px; }
+#podium .first .star { margin: 4px 0 0; font-size: 36px; }
+#podium li i { flex: none; width: 24px; height: 24px; margin: 8px 10px 0 0; border: 4px solid var(--ink); border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

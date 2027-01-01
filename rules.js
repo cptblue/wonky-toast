@@ -51,4 +51,13 @@ function blanks(answer, shown) {
   return answer.split('').map((ch, i) => (/[a-z0-9]/i.test(ch) && !shown.has(i) ? '_' : ch)).join('');
 }
 
-module.exports = { norm, judge, blanks };
+// Which letters to give away, in order: the first letter of each word, then random ones.
+// Stops at half the letters, so the last-chance countdown never gives it all away.
+function hintOrder(answer, random = Math.random) {
+  const letters = [...answer].map((ch, i) => i).filter(i => /[a-z0-9]/i.test(answer[i]));
+  const firsts = letters.filter(i => i === 0 || answer[i - 1] === ' ');
+  const rest = letters.filter(i => !firsts.includes(i)).map(i => [random(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  return firsts.concat(rest).slice(0, Math.max(1, Math.floor(letters.length / 2)));
+}
+
+module.exports = { norm, judge, blanks, hintOrder };

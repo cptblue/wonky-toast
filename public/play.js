@@ -16,7 +16,7 @@
     $('preview').innerHTML = T.character(icon, colour, joinMood);
     $('icons').innerHTML = T.icons.map(i => `<button type="button" data-i="${i}" class="${i === icon ? 'on' : ''}" aria-label="${T.iconName(i)}" ${takenI.includes(i) ? 'disabled' : ''}>${T.character(i, i === icon ? colour : '#fff6e0', 'happy')}</button>`).join('');
     $('colours').innerHTML = T.colours.map((c, n) => `<button type="button" data-c="${c}" class="${c === colour ? 'on' : ''}" aria-label="Colour ${n + 1}" style="background:${c}" ${takenC.includes(c) ? 'disabled' : ''}></button>`).join('');
-    const away = S.players.filter(p => !p.on);
+    const away = S.players.filter(p => !p.on && !p.via);
     $('lostfolk').style.display = away.length ? '' : 'none';
     $('claims').innerHTML = away.map(p => `<button type="button" data-id="${p.id}">${T.character(p.icon, p.colour, 'sleep')}<span>${esc(p.name)}</span></button>`).join('');
     document.documentElement.style.setProperty('--me', colour === '#FFC928' ? '#FFF0B8' : T.mix(colour, '#FFFFFF', .45));
@@ -48,6 +48,25 @@
   $('more').onclick = () => rounds(S.settings.rounds + 1);
   $('phrases').onclick = e => { const b = e.target.closest('button'); if (b) send({ t: 'set', phrases: b.dataset.p === '1' }); };
   $('claims').onclick = e => { const b = e.target.closest('button'); if (b) send({ t: 'claim', id: b.dataset.id }); };
+  const pick = (box, fn) => { $(box).onclick = e => { const b = e.target.closest('button'); if (b) fn(b.dataset); }; };
+  pick('devices', d => { $('hostmsg').textContent = ''; send({ t: 'set', devices: d.d }); });
+  pick('solo', d => send({ t: 'set', teams: d.m === '1' }));
+  pick('sides', d => send({ t: 'team', id: d.id }));
+  $('shuffle').onclick = () => send({ t: 'shuffle' });
+  // Adding people who share this device
+  let addIcon = '', addColour = '';
+  const freeOnes = (list, key) => list.filter(x => !S.players.some(p => p[key] === x));
+  function paintAdd() {
+    const fi = freeOnes(T.icons, 'icon'), fc = freeOnes(T.colours, 'colour');
+    if (!fi.includes(addIcon)) addIcon = fi[Math.floor(Math.random() * fi.length)];
+    if (!fc.includes(addColour)) addColour = fc[Math.floor(Math.random() * fc.length)];
+    $('addform').style.display = fi.length ? '' : 'none';
+    if (fi.length) $('addface').innerHTML = T.character(addIcon, addColour, 'happy');
+  }
+  $('addface').onclick = () => { const fi = freeOnes(T.icons, 'icon'), fc = freeOnes(T.colours, 'colour'); addIcon = fi[(fi.indexOf(addIcon) + 1) % fi.length]; addColour = fc[(fc.indexOf(addColour) + 1) % fc.length]; paintAdd(); };
+  $('addform').onsubmit = e => { e.preventDefault(); $('hostmsg').textContent = ''; send({ t: 'add', name: $('addname').value, icon: addIcon, colour: addColour }); };
+  pick('sharers', d => { const p = S.players.find(q => q.id === d.id); if (p && confirm('Remove ' + p.name + '?')) send({ t: 'drop', id: d.id }); });
+  const folk = (ids, mood) => ids.map(id => S.players.find(p => p.id === id)).filter(Boolean).map(p => `<button type="button" data-id="${p.id}" style="background:${p.colour}">${T.character(p.icon, '#FFF6E0', mood || 'joy')}<span>${esc(p.name)}</span></button>`).join('');
   $('start').onclick = () => send({ t: 'start' });
   $('leave').onclick = () => { if (confirm('Leave the game?')) send({ t: 'leave' }); };
   let wordsTouched = false;
@@ -139,6 +158,14 @@
     binArmed = 0; $('bin').textContent = 'Clear'; buffer = []; pad.load([]); send({ t: 'clear' });
   };
   $('done').onclick = () => { flush(); send({ t: 'done' }); };
+  $('ready').onclick = () => send({ t: 'ready' });
+  const sheet = on => document.body.classList.toggle('sheet', on);
+  $('gotit').onclick = () => { if (pen !== null) return; flush(); $('sfolk').innerHTML = folk(S.judge || []); sheet(true); };
+  $('notyet').onclick = () => sheet(false);
+  pick('sfolk', d => { sheet(false); send({ t: 'gotit', id: d.id }); });
+  pick('jfolk', d => send({ t: 'gotit', id: d.id }));
+  pick('ffolk', d => send({ t: 'fix', id: d.id }));
+  $('nobody').onclick = () => send({ t: 'nobody' });
   $('choices').onclick = e => { const b = e.target.closest('button'); if (b) send({ t: 'choose', i: Number(b.dataset.i) }); };
 
   /* ---------- guessing ---------- */
@@ -154,59 +181,85 @@
   /* ---------- putting the right thing on screen ---------- */
   function paint() {
     me = S.players.find(p => p.id === S.me) || null;
-    const P = S.phase, mine = me && S.artist === me.id, a = S.players.find(p => p.id === S.artist);
+    const P = S.phase, a = S.players.find(p => p.id === S.artist), mine = !!(me && a && (a.id === me.id || a.via === me.id)); // the artist is using this device
+    const teams = S.settings.teams, sharers = me ? S.players.filter(p => p.via === me.id) : [], judge = S.judge || [];
+    const myGo = me && a && !mine && !me.got && (P === 'steal' ? me.team !== a.team : (P === 'draw' || P === 'last') && (!teams || me.team === a.team));
     let next = 'idle';
     if (!me) next = 'join';
     else if (P === 'lobby') next = 'lobby';
+    else if (P === 'pass' && mine) next = 'pass';
+    else if ((P === 'last' || P === 'steal') && mine && judge.length) next = 'judge';
     else if (P === 'pick' && mine) next = 'pick';
     else if (P === 'draw' && mine) next = 'draw';
-    else if ((P === 'draw' || P === 'last') && !mine && !me.got) next = 'guess';
+    else if (myGo) next = 'guess';
     if (next !== screen) {
       screen = next; scrollTo(0, 0);
       if (next === 'guess') { $('verdict').textContent = ''; $('g').value = ''; } else $('g').blur();
       if (next === 'draw') { pen = null; buffer = []; rub = false; ink = INKS[0]; nib = NIBS[1]; paintTools(); resetZoom(); tipTimer(); }
     }
-    document.body.className = screen + (me && me.host ? ' ishost' : '') + (me && !['lobby', 'final'].includes(P) ? ' playing' : '');
+    const wasSheet = document.body.classList.contains('sheet') && screen === 'draw';
+    document.body.className = screen + (wasSheet ? ' sheet' : '') + (judge.length ? ' spoken' : '') + (me && me.host ? ' ishost' : '') + (me && !['lobby', 'final'].includes(P) ? ' playing' : '');
     if (!me) return paintJoin();
-    document.documentElement.style.setProperty('--me', me.colour);
+    document.documentElement.style.setProperty('--me', mine ? a.colour : me.colour);
     paintMe();
     if (screen === 'lobby') {
       const n = S.players.filter(p => p.on).length, h = S.players.find(p => p.host);
       $('lobbyline').textContent = me.host ? `You’re in, ${me.name}!` : `You’re in, ${me.name}! Waiting for ${h ? h.name : 'the host'} to start.`;
-      $('start').disabled = n < 2; $('start').textContent = n < 2 ? 'Waiting for another player' : 'Start the game';
+      const dev = S.settings.devices, count = t => S.players.filter(p => p.on && p.team === t).length, short = teams ? Math.min(count(0), count(1)) < 2 : n < 2;
+      $('start').disabled = short; $('start').textContent = !short ? 'Start the game' : teams ? 'Teams need two players each' : dev === 'one' ? 'Add another player' : 'Waiting for another player';
+      document.querySelectorAll('#devices button').forEach(b => b.classList.toggle('on', b.dataset.d === dev));
+      document.querySelectorAll('#solo button').forEach(b => b.classList.toggle('on', (b.dataset.m === '1') === teams));
+      $('devline').textContent = { own: 'Everyone draws and guesses on their own.', one: 'Pass it to whoever is drawing. Everyone else shouts.', mix: 'People with phones type. People sharing one shout.' }[dev];
+      $('sharing').style.display = dev === 'mix' || (dev === 'one' && me.host) ? '' : 'none';
+      $('sharers').innerHTML = folk(sharers.map(p => p.id), 'happy'); paintAdd();
+      $('sidesbox').style.display = teams ? '' : 'none';
+      $('sides').innerHTML = teams ? [0, 1].map(t => `<div><strong>${T.teams[t].n}</strong>${S.players.filter(p => p.team === t).map(p => `<button type="button" data-id="${p.id}" style="background:${T.teams[t].bg}">${esc(p.name)}</button>`).join('')}</div>`).join('') : '';
       Object.keys(OPTS).forEach(k => document.querySelectorAll(`[data-set="${k}"] button`).forEach(b => b.classList.toggle('on', Number(b.dataset.v) === S.settings[k])));
       const r = S.settings.rounds, other = custom || ![1, 3, 5].includes(r);
       document.querySelectorAll('#rounds button').forEach(b => b.classList.toggle('on', other ? b.dataset.v === 'custom' : Number(b.dataset.v) === r));
       $('stepper').style.display = other ? '' : 'none'; $('count').textContent = r; $('less').disabled = r <= 1; $('more').disabled = r >= 20;
-      $('turns').textContent = n > 1 ? `(${r * n} drawings in all)` : '';
+      const each = teams ? 2 * Math.max(count(0), count(1)) : n; $('turns').textContent = n > 1 ? `(${r * each} drawings in all)` : '';
       document.querySelectorAll('#phrases button').forEach(b => b.classList.toggle('on', (b.dataset.p === '1') === S.settings.phrases));
       document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.k === S.settings.theme));
       if (S.familyWords && !wordsTouched) $('words').value = S.familyWords.join('\n');
       $('kick').innerHTML = S.players.filter(p => p.id !== me.id).map(p => `<button type="button" data-id="${p.id}">${esc(p.name)}</button>`).join('') || '<p>Nobody else is here yet.</p>';
     }
+    if (screen === 'pass') { $('passface').innerHTML = T.character(a.icon, T.mix(a.colour, '#FFFFFF', .45), 'think'); $('passline').textContent = a.id === me.id && !sharers.length ? 'Your turn' : `Pass it to ${a.name}`; $('ready').textContent = `I’m ${a.name}, I’m ready`; }
+    if (screen === 'judge') {
+      $('jword').textContent = S.word; $('jfolk').innerHTML = folk(judge);
+      $('jline').textContent = P === 'steal' ? `Did ${T.teams[1 - a.team].n} steal it? One guess only.` : 'Tap the first person to get it';
+      $('nobody').textContent = P === 'steal' ? 'They got it wrong' : 'Nobody got it';
+    }
     if (screen === 'pick') $('choices').innerHTML = S.choices.map((c, i) => `<button data-i="${i}">${esc(c.word)}<small>${{ easy: 'Short', medium: 'Longer', hard: 'Double', phrase: 'Silly', family: 'Family' }[c.level]}<br>${c.worth} points</small></button>`).join('');
     if (screen === 'draw') $('word').textContent = S.word;
     if (screen === 'guess') $('hint').textContent = S.blanks;
     if (screen === 'idle') {
+      const win = S.right && S.right[0], winner = win && S.players.find(p => p.id === win.id);
       let big = '', sub = '', btn = '';
       const rank = S.players.filter(p => p.score > me.score).length;
       if (P === 'pick') { big = `${a ? a.name : 'Someone'} is choosing what to draw`; sub = 'Tap your character to pull a face on the telly.'; }
-      if (P === 'draw' || P === 'last') { big = mine ? 'Pen down. Look innocent.' : `You got it! ${S.word}`; sub = mine ? 'Watch the telly and try not to help.' : `That’s ${me.gain} points. No telling.`; }
-      if (P === 'reveal') { big = me.gain ? `+${me.gain} points` : S.burnt || 'Nothing that time'; sub = S.word ? `It was ${S.word}.` : S.note; if (me.host || mine) btn = 'Next turn'; }
-      if (P === 'final') { big = rank ? `You came ${['', '2nd', '3rd'][rank] || rank + 1 + 'th'}` : 'You won! You absolute crumpet.'; sub = `${me.score} points`; if (me.host) btn = 'Play again'; }
-      const won = P === 'final' && S.awards && S.awards[me.id];
-      $('award').style.display = won ? '' : 'none';
-      if (won) { $('award').querySelector('strong').textContent = won.title; $('award').querySelector('p').textContent = won.detail; }
+      if (P === 'pass') { big = `${a ? a.name : 'Someone'} is up next`; sub = 'Tap your character to pull a face on the telly.'; }
+      if (teams && !mine && a && ['draw', 'last', 'steal'].includes(P)) { const ours = me.team === a.team; big = P === 'steal' ? 'They’re trying to steal it' : ours ? 'Help your team' : `${T.teams[a.team].n} is guessing`; sub = P === 'steal' ? 'Keep a straight face.' : 'Get ready to steal it if they can’t.'; }
+      else if (P === 'draw' || P === 'last' || P === 'steal') { big = mine ? 'Pen down. Look innocent.' : `You got it! ${S.word}`; sub = mine ? 'Watch the telly and try not to help.' : `That’s ${me.gain} points. No telling.`; }
+      if (P === 'reveal') { big = me.gain ? `+${me.gain} points` : S.burnt || 'Nothing that time'; sub = S.word ? `It was ${S.word}.` : S.note; if (S.settings.devices !== 'own' && winner) big = `${winner.name} ${win.steal ? 'stole' : 'got'} it! +${win.pts}`; if (me.host || mine) btn = 'Next turn'; }
+      if (P === 'final') { big = rank ? `You came ${['', '2nd', '3rd'][rank] || rank + 1 + 'th'}` : 'You won! You absolute crumpet.'; sub = `${me.score} points`;
+        if (teams) { const d = S.teams[me.team] - S.teams[1 - me.team]; big = !d ? 'It’s a draw!' : sharers.length ? `${T.teams[d > 0 ? me.team : 1 - me.team].n} wins!` : d > 0 ? 'Your team won!' : 'Your team lost. Blame the others.'; sub = T.teams.map((t, i) => `${t.n} ${S.teams[i]}`).join(', '); }
+        else if (sharers.length) { const t = S.players.slice().sort((x, y) => y.score - x.score); big = t[0].score === t[1].score ? 'It’s a draw!' : `${t[0].name} wins!`; sub = `${t[0].score} points`; }
+        if (me.host) btn = 'Play again'; }
+      const prizes = P === 'final' && S.awards ? [me, ...sharers].filter(p => S.awards[p.id]) : [];
+      $('award').innerHTML = prizes.map(p => `<div><span>${sharers.length ? esc(p.name) : 'Your award'}</span><strong>${esc(S.awards[p.id].title)}</strong><p>${esc(S.awards[p.id].detail)}</p></div>`).join('');
+      const others = P === 'reveal' && mine && win ? judge.filter(id => id !== win.id) : [];
+      $('fix').style.display = others.length ? '' : 'none'; $('ffolk').innerHTML = folk(others, 'happy');
       $('idleline').textContent = big; $('idlesub').textContent = sub; $('next').style.display = btn ? '' : 'none'; $('next').textContent = btn;
     }
     tick();
   }
   let lastSec = 0;
   function tick() {
-    const s = Math.ceil(Math.max(0, endsAt - Date.now()) / 1000), hurry = S && ((S.phase === 'draw' && screen === 'draw') || (S.phase === 'last' && screen === 'guess')) && s <= 10 && s > 0;
+    const s = Math.ceil(Math.max(0, endsAt - Date.now()) / 1000), hurry = S && ((S.phase === 'draw' && screen === 'draw') || ((S.phase === 'last' || S.phase === 'steal') && (screen === 'guess' || screen === 'judge'))) && s <= 10 && s > 0;
     document.body.classList.toggle('hurry', !!hurry);
     // The artist is looking down, so their own phone does the ticking too.
-    if (s !== lastSec && screen === 'draw') { if (hurry) { window.Sfx.play('tick', s); if (navigator.vibrate) navigator.vibrate(30); } else if (s === 30) window.Sfx.play('chime'); }
+    if (s !== lastSec && (screen === 'draw' || screen === 'judge')) { if (hurry) { window.Sfx.play('tick', s); if (navigator.vibrate) navigator.vibrate(30); } else if (s === 30) window.Sfx.play('chime'); }
     lastSec = s; document.querySelectorAll('.secs').forEach(n => { n.textContent = s; }); }
   setInterval(tick, 250);
   ['touchend', 'click'].forEach(n => document.addEventListener(n, () => window.Sfx.unlock(), { passive: true }));
@@ -230,7 +283,9 @@
       const m = JSON.parse(e.data);
       if (m.t === 'state') { S = m; endsAt = Date.now() + m.left; paint(); }
       if (m.t === 'you') { token = m.token; store.set('toast-token', token); }
-      if (m.t === 'nope') { $('joinerr').textContent = m.why; $('joinerr').scrollIntoView({ block: 'center' }); }
+      if (m.t === 'added') { $('addname').value = ''; addIcon = addColour = ''; $('hostmsg').textContent = ''; }
+      if (m.t === 'nope' && screen === 'lobby') { $('hostmsg').textContent = m.why; $('hostmsg').scrollIntoView({ block: 'center' }); }
+      else if (m.t === 'nope') { $('joinerr').textContent = m.why; $('joinerr').scrollIntoView({ block: 'center' }); }
       if (m.t === 'canvas') { peek.load(m.strokes); pad.load(JSON.parse(JSON.stringify(m.strokes))); }
       if (m.t === 'pts') peek.add(m);
       if (m.t === 'undo') peek.undo();

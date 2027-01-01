@@ -8,7 +8,7 @@ const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
 const WORDS = require('./words');
 const awards = require('./awards');
-const { judge, blanks, norm } = require('./rules');
+const { judge, blanks, norm, hintOrder } = require('./rules');
 
 const PORT = Number(process.env.PORT || 4242);
 const SPEED = Number(process.env.SPEED || 1); // tests run the clock faster
@@ -20,7 +20,7 @@ const THEMES = ['jam', 'custard', 'pea', 'beans', 'blueberry', 'grape'];
 const BASE = { easy: 100, medium: 150, hard: 200, phrase: 250, family: 150 };
 const BURNS = ['Losers', 'Shocking', 'You are all cooked', 'Crumbs', 'Burnt to a crisp', 'Not a clue between you', 'Absolutely toast', 'Did anyone even look?', 'Well, that went badly', 'Charcoal', 'Nul points', 'Somebody open a window'];
 const MAX_CONNECTIONS = 60; // twelve players, a few tellies and plenty of reconnecting
-const PICK_MS = 20000, REVEAL_MS = 15000;
+const PICK_MS = 20000, REVEAL_MS = 15000, STEAL_MS = 20000;
 
 /* ---------- web pages ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
@@ -74,13 +74,13 @@ const server = http.createServer(async (req, res) => {
 const players = new Map(); // id -> player
 const tvs = new Set();     // TV sockets
 const lurkers = new Set(); // phones that haven't joined yet
-const settings = { last: 60, draw: 90, rounds: 3, theme: 'jam', phrases: false, sound: 2 };
+const settings = { last: 60, draw: 90, rounds: 3, theme: 'jam', phrases: false, sound: 2, devices: 'own', teams: false };
 let familyWords = [];
 try { familyWords = cleanWords(fs.readFileSync(WORD_FILE, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') console.error('Could not load family words:', e.message); }
 
 const fresh = () => ({
   phase: 'lobby', round: 0, queue: [], artist: null, word: null, level: null, choices: [],
-  strokes: [], points: 0, shown: new Set(), feed: [], wrong: [], deadline: 0, total: 0, gallery: [], note: '', burnt: '', awards: {}
+  strokes: [], points: 0, shown: new Set(), feed: [], wrong: [], right: [], judged: [], teams: [0, 0], penAt: 0, deadline: 0, total: 0, gallery: [], note: '', burnt: '', awards: {}
 });
 let g = fresh();
 let used = new Set();
@@ -93,8 +93,23 @@ function cleanWords(text) {
   return str(text).split(/\r?\n/).map(w => w.trim().replace(/\s+/g, ' ').slice(0, 50))
     .filter(w => norm(w) && !seen.has(norm(w)) && seen.add(norm(w))).slice(0, 300);
 }
-const live = () => [...players.values()].filter(p => p.ws);
-const guessers = () => live().filter(p => p.id !== g.artist);
+// Players without a device of their own share somebody else's: p.via is the id of whoever holds it.
+const holder = p => players.get(p.via) || p;
+const online = p => !!holder(p).ws;
+const live = () => [...players.values()].filter(online);
+const artist = () => players.get(g.artist);
+const atPen = p => !!artist() && holder(artist()) === p; // is the artist using this player's device?
+// With shared devices or teams, the first correct answer ends the turn.
+const firstOnly = () => settings.teams || settings.devices !== 'own';
+const PLAYING = ['pass', 'pick', 'draw', 'last', 'steal'];
+function mayGuess(q) {
+  const a = artist();
+  if (!a || q === a || q.got || !online(q)) return false;
+  if (g.phase === 'steal') return q.team !== a.team;
+  return ['draw', 'last'].includes(g.phase) && (!settings.teams || q.team === a.team);
+}
+// People who have to shout because they have nothing to type on. The artist taps whoever got it.
+const shouters = () => [...players.values()].filter(q => mayGuess(q) && (q.via || atPen(q)));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const send = (ws, m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const clock = (ms, fn) => {
@@ -108,15 +123,18 @@ function view(p) {
   const s = {
     t: 'state', phase: g.phase, settings, round: g.round, artist: g.artist, feed: g.feed, note: g.note,
     left: g.deadline ? Math.max(0, g.deadline - Date.now()) : 0, total: g.total / SPEED,
-    players: [...players.values()].map(q => ({ id: q.id, name: q.name, icon: q.icon, colour: q.colour, score: q.score, gain: q.gain, got: q.got, on: !!q.ws, host: q.host })),
-    blanks: g.word ? blanks(g.word, g.shown) : '', level: g.level
+    players: [...players.values()].map(q => ({ id: q.id, name: q.name, icon: q.icon, colour: q.colour, score: q.score, gain: q.gain, got: q.got, on: online(q), host: q.host, via: q.via, team: q.team })),
+    blanks: g.word ? blanks(g.word, g.shown) : '', level: g.level, teams: settings.teams ? g.teams : null
   };
   if (g.phase === 'final') s.awards = g.awards;
-  if (open) { s.word = g.word; s.wrong = g.wrong.slice(-5); s.burnt = g.burnt; }
+  if (open) { s.word = g.word; s.wrong = g.wrong.slice(-5); s.right = g.right.map(r => ({ id: r.id, secs: r.secs, pts: r.pts, steal: r.steal })); s.burnt = g.burnt; }
   if (p) {
     s.me = p.id;
-    if (p.id === g.artist && g.phase === 'pick') s.choices = g.choices;
-    if (g.word && (p.id === g.artist || p.got)) s.word = g.word;
+    if (atPen(p)) {
+      if (g.phase === 'pick') s.choices = g.choices;
+      s.judge = g.phase === 'reveal' ? g.judged : shouters().map(q => q.id);
+    }
+    if (g.word && (atPen(p) || p.got)) s.word = g.word;
     if (p.host && g.phase === 'lobby') s.familyWords = familyWords;
   }
   return s;
@@ -143,33 +161,57 @@ function choicesFor() {
   return out;
 }
 
+const side = n => live().filter(p => p.team === n);
+const canStart = () => (settings.teams ? side(0).length > 1 && side(1).length > 1 : live().length > 1);
+// Everyone draws once a round. In teams the sides take turns, and a smaller side goes round again to keep it fair.
+function roundOrder() {
+  const all = g.order.filter(id => players.has(id));
+  if (!settings.teams) return all;
+  const sides = [0, 1].map(n => all.filter(id => players.get(id).team === n));
+  if (!sides[0].length || !sides[1].length) return all;
+  const out = [], first = g.round % 2;
+  for (let i = 0; i < Math.max(sides[0].length, sides[1].length); i++) for (const s of [sides[first], sides[1 - first]]) out.push(s[i % s.length]);
+  return out;
+}
 function start() {
-  if (live().length < 2) return;
+  if (!canStart()) return;
   for (const p of players.values()) { p.score = 0; p.gain = 0; p.got = false; p.stats = awards.blank(); }
   g = fresh();
   g.round = 1;
   g.order = shuffle([...players.keys()]);
-  g.queue = g.order.slice();
+  g.queue = roundOrder();
   nextTurn();
 }
 function nextTurn() {
   clearTimeout(hintTimer);
+  if (!live().length) { // every screen has gone to sleep, so wait for one to come back
+    g.emptySince = g.emptySince || Date.now();
+    return Date.now() - g.emptySince > 600000 ? toLobby() : clock(2000, nextTurn);
+  }
+  g.emptySince = 0;
   if (live().length < 2) return finish();
   let id = null;
   while (!id) {
     if (!g.queue.length) {
       if (g.round >= settings.rounds) return finish();
       g.round++;
-      g.queue = g.order.filter(x => players.has(x));
+      g.queue = roundOrder();
     }
     const c = players.get(g.queue.shift());
-    if (c && c.ws) id = c.id;
+    if (c && online(c)) id = c.id;
   }
-  Object.assign(g, { phase: 'pick', artist: id, word: null, level: null, strokes: [], points: 0, shown: new Set(), feed: [], wrong: [], note: '', burnt: '' });
+  Object.assign(g, { artist: id, word: null, level: null, choices: [], strokes: [], points: 0, shown: new Set(), feed: [], wrong: [], right: [], judged: [], note: '', burnt: '' });
   for (const p of players.values()) { p.got = false; p.gain = 0; }
+  toAll({ t: 'canvas', strokes: [] });
+  // A shared device has to reach the artist before any words are shown
+  const a = artist();
+  if (a.via || [...players.values()].some(q => q.via === a.id)) { g.phase = 'pass'; clock(0); return push(); }
+  startPick();
+}
+function startPick() {
+  g.phase = 'pick';
   g.choices = choicesFor();
   clock(PICK_MS, () => choose(crypto.randomInt(g.choices.length)));
-  toAll({ t: 'canvas', strokes: [] });
   push();
 }
 function choose(i) {
@@ -177,34 +219,45 @@ function choose(i) {
   if (g.phase !== 'pick' || !c) return;
   g.word = c.word; g.level = c.level; g.choices = [];
   used.add(norm(c.word));
-  g.phase = 'draw';
+  g.phase = 'draw'; g.penAt = Date.now();
   clock(settings.draw * 1000, lastCall);
   push();
-}
-function showLetter() {
-  const left = [...g.word].map((ch, i) => i).filter(i => /[a-z0-9]/i.test(g.word[i]) && !g.shown.has(i));
-  if (left.length > 2) g.shown.add(g.shown.size ? left[crypto.randomInt(left.length)] : left[0]);
 }
 function lastCall() {
   if (g.phase !== 'draw') return;
   g.phase = 'last';
-  showLetter();
-  clock(settings.last * 1000, () => reveal(''));
+  clock(settings.last * 1000, endLast);
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => { if (g.phase === 'last') { showLetter(); push(); } }, settings.last * 500 / SPEED);
+  const hints = hintOrder(g.word), gap = settings.last * 1000 / hints.length / SPEED;
+  const drip = () => {
+    if (g.phase !== 'last' || !hints.length) return;
+    g.shown.add(hints.shift());
+    hintTimer = setTimeout(drip, gap);
+    push();
+  };
+  drip();
+}
+// Time is up. In teams, the other side gets one go at stealing it.
+function endLast() {
+  if (g.phase !== 'last') return;
+  clearTimeout(hintTimer);
+  const a = artist();
+  if (!settings.teams || !a || !side(1 - a.team).length) return reveal('');
+  g.phase = 'steal';
+  clock(STEAL_MS, () => reveal(''));
   push();
 }
 function reveal(note) {
-  if (!['pick', 'draw', 'last'].includes(g.phase)) return;
+  if (!PLAYING.includes(g.phase)) return;
   clearTimeout(hintTimer);
   g.phase = 'reveal'; g.note = note || '';
   // Nobody got it, so everybody gets told.
-  if (!note && g.word && ![...players.values()].some(p => p.got)) {
+  if (!note && g.word && !g.right.length) {
     const pool = BURNS.filter(b => b !== lastBurn);
     g.burnt = lastBurn = pool[crypto.randomInt(pool.length)];
-    if (players.has(g.artist)) players.get(g.artist).stats.burnt++;
+    if (artist()) artist().stats.burnt++;
   }
-  if (g.word && g.strokes.length) g.gallery.push({ word: g.word, artist: (players.get(g.artist) || {}).name || '', strokes: g.strokes });
+  if (g.word && g.strokes.length) g.gallery.push({ word: g.word, artist: (artist() || {}).name || '', strokes: g.strokes });
   clock(REVEAL_MS, nextTurn);
   push();
 }
@@ -219,45 +272,90 @@ function finish() {
 function toLobby() {
   clearTimeout(hintTimer); clock(0);
   g = fresh(); clock(0);
-  for (const p of [...players.values()]) { p.score = 0; p.gain = 0; p.got = false; if (!p.ws) players.delete(p.id); }
+  const here = live();
+  for (const p of [...players.values()]) { p.score = 0; p.gain = 0; p.got = false; if (!here.includes(p)) players.delete(p.id); }
   fixHost();
   toAll({ t: 'canvas', strokes: [] });
   push();
 }
-const checkAllGot = () => { const gs = guessers(); if (gs.length && gs.every(p => p.got) && ['draw', 'last'].includes(g.phase)) reveal(''); };
+const checkAllGot = () => {
+  if (firstOnly() || !['draw', 'last'].includes(g.phase)) return;
+  const gs = live().filter(p => p.id !== g.artist);
+  if (gs.length && gs.every(p => p.got)) reveal('');
+};
 
+/* ---------- scoring ---------- */
+function give(p, n) { p.gain += n; p.score += n; if (settings.teams) g.teams[p.team] += n; }
+function credit(q, r) {
+  r.id = q.id; r.before = Object.assign({}, q.stats);
+  q.got = true; give(q, r.pts);
+  if (r.steal) q.stats.steals++;
+  else if (r.late) q.stats.late++;
+  else if (!q.stats.fastest || r.secs < q.stats.fastest) q.stats.fastest = r.secs;
+}
+function correct(q, spoken) {
+  const now = Date.now(), base = BASE[g.level], steal = g.phase === 'steal', late = g.phase === 'last', a = artist();
+  const frac = Math.max(0, Math.min(1, (g.deadline - now) / (g.total / SPEED)));
+  const pts = steal ? base / 2 : Math.round((late ? base / 2 + 50 * frac : base + 100 * frac) / 5) * 5;
+  const r = { secs: Math.max(1, Math.round((now - g.penAt) * SPEED / 1000)), pts, steal, late, spoken };
+  if (spoken) g.judged = shouters().map(p => p.id);
+  credit(q, r);
+  g.right.push(r);
+  if (a && !steal) { give(a, base / 2); a.stats.understood++; }
+  g.feed.push({ n: ++seq, id: q.id, kind: 'got', text: '', secs: r.secs, pts });
+  g.feed = g.feed.slice(-6);
+  if (firstOnly()) return reveal('');
+  push();
+  checkAllGot();
+}
+// The artist tapped the wrong face, so move the points across
+function fix(id) {
+  const r = g.right[0], from = r && players.get(r.id), to = players.get(id);
+  if (g.phase !== 'reveal' || !r || !r.spoken || !from || !to || from === to || !g.judged.includes(id)) return;
+  from.got = false; give(from, -r.pts); from.stats = r.before;
+  credit(to, r);
+  push();
+}
 function guess(p, text) {
   text = str(text).replace(/\s+/g, ' ').trim().slice(0, 60);
-  if (!text || p.id === g.artist || p.got || !['draw', 'last'].includes(g.phase)) return;
+  if (!text || atPen(p) || !mayGuess(p)) return;
   const now = Date.now();
   if (now - (p.lastGuess || 0) < 400 / SPEED) return;
   p.lastGuess = now;
   const verdict = judge(text, g.word);
-  if (verdict === 'got') {
-    const frac = Math.max(0, Math.min(1, (g.deadline - now) / (g.total / SPEED)));
-    const base = BASE[g.level];
-    const pts = Math.round((g.phase === 'draw' ? base + 100 * frac : base / 2 + 50 * frac) / 5) * 5;
-    p.got = true; p.gain += pts; p.score += pts;
-    const a = players.get(g.artist);
-    if (a) { a.gain += base / 2; a.score += base / 2; a.stats.understood++; }
-    if (g.phase === 'last') p.stats.late++;
-    else { const took = Math.max(1, Math.round((1 - frac) * g.total / 1000)); if (!p.stats.fastest || took < p.stats.fastest) p.stats.fastest = took; }
-  } else if (verdict === 'wrong') {
+  send(p.ws, { t: 'verdict', kind: verdict, text });
+  if (verdict === 'got') return correct(p, false);
+  if (verdict === 'wrong') {
     g.wrong.push({ id: p.id, text });
     p.stats.wrong++;
     if (text.length > p.stats.quote.length) p.stats.quote = text;
   } else p.stats.close++;
+  if (g.phase === 'steal') return reveal(''); // one guess means one guess
   g.feed.push({ n: ++seq, id: p.id, kind: verdict, text: verdict === 'wrong' ? text : '' });
   g.feed = g.feed.slice(-6);
-  send(p.ws, { t: 'verdict', kind: verdict, text });
   push();
-  checkAllGot();
 }
 
+/* ---------- comings and goings ---------- */
+// Makes a player, or returns a sentence saying why not
+function newPlayer(m, via) {
+  const name = str(m.name).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+  const all = [...players.values()];
+  if (!name) return 'Type a name first.';
+  if (all.length >= 12) return 'The game is full. Twelve is the limit.';
+  if (all.some(q => q.name.toLowerCase() === name.toLowerCase())) return 'Someone is already called ' + name + '. Try another name.';
+  if (!ICONS.includes(m.icon) || all.some(q => q.icon === m.icon)) return 'That character was just taken. Pick another.';
+  if (!COLOURS.includes(m.colour) || all.some(q => q.colour === m.colour)) return 'That colour was just taken. Pick another.';
+  const team = all.filter(q => q.team === 0).length > all.filter(q => q.team === 1).length ? 1 : 0;
+  const p = { id: crypto.randomBytes(4).toString('hex'), token: via ? null : crypto.randomBytes(16).toString('hex'), name, icon: m.icon, colour: m.colour, team, via: via || null, score: 0, gain: 0, got: false, host: false, owner: !players.size, ws: null, stats: awards.blank() };
+  players.set(p.id, p);
+  if (g.order) { g.order.push(p.id); g.queue.push(p.id); }
+  return p;
+}
 function fixHost() {
   const cur = [...players.values()].find(p => p.host);
   if (cur && cur.ws) return;
-  const next = live()[0];
+  const next = [...players.values()].find(p => p.ws);
   if (!next) return;
   if (cur) cur.host = false;
   next.host = true;
@@ -265,12 +363,13 @@ function fixHost() {
 function removePlayer(id) {
   const p = players.get(id);
   if (!p) return;
-  const ws = p.ws;
+  const ws = p.ws, going = [p, ...[...players.values()].filter(q => q.via === id)]; // anyone sharing their device goes too
   p.ws = null;
-  players.delete(id);
+  for (const q of going) players.delete(q.id);
   if (ws) { ws.player = null; lurkers.add(ws); send(ws, { t: 'removed' }); }
   fixHost();
-  if (g.artist === id && ['pick', 'draw', 'last'].includes(g.phase)) reveal(p.name + ' has left the kitchen');
+  const a = going.find(q => q.id === g.artist);
+  if (a) reveal(a.name + ' has left the kitchen');
   push();
   checkAllGot();
 }
@@ -279,19 +378,20 @@ function gone(p) {
   setTimeout(() => {
     if (p.ws || !players.has(p.id)) return;
     fixHost();
+    if (!live().length) return; // the only device is asleep, so nobody is waiting
     // If they never got to draw, they get another go at the end of the round.
-    const away = () => { g.queue.push(p.id); reveal(p.name + ' has wandered off'); };
-    if (g.artist === p.id && g.phase === 'pick') return away();
-    if (g.artist === p.id && g.phase === 'draw') return g.strokes.length ? lastCall() : away();
+    const away = () => { g.queue.push(g.artist); reveal(artist().name + ' has wandered off'); };
+    if (atPen(p) && ['pass', 'pick'].includes(g.phase)) return away();
+    if (atPen(p) && g.phase === 'draw') return g.strokes.length ? lastCall() : away();
     push(); checkAllGot();
   }, 20000 / SPEED);
-  setTimeout(() => { if (!p.ws && g.phase === 'lobby') { players.delete(p.id); push(); } }, 300000);
+  setTimeout(() => { if (!p.ws && g.phase === 'lobby') removePlayer(p.id); }, 300000);
 }
 
 /* ---------- drawing ---------- */
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 function points(p, m) {
-  if (p.id !== g.artist || g.phase !== 'draw' || !Array.isArray(m.p) || m.p.length < 2 || m.p.length > 2000 || g.points > 150000) return;
+  if (!atPen(p) || g.phase !== 'draw' || !Array.isArray(m.p) || m.p.length < 2 || m.p.length > 2000 || g.points > 150000) return;
   const pts = m.p.slice(0, m.p.length - (m.p.length % 2)).map(v => num(v, 0, 1000));
   let s = g.strokes[g.strokes.length - 1];
   if (m.start || !s) {
@@ -299,7 +399,7 @@ function points(p, m) {
     s = { c: /^#[0-9a-f]{6}$/i.test(m.c) ? m.c : '#2A1238', w: num(m.w, 2, 90), e: !!m.e, p: [] };
     g.strokes.push(s);
   }
-  s.p.push(...pts); g.points += pts.length; p.stats.ink += pts.length;
+  s.p.push(...pts); g.points += pts.length; artist().stats.ink += pts.length;
   toAll({ t: 'pts', start: !!m.start, c: s.c, w: s.w, e: s.e, p: pts }, p);
 }
 
@@ -365,37 +465,39 @@ function handle(ws, m) {
     return send(ws, view(null));
   }
   if (m.t === 'join' && !ws.player) {
-    const name = str(m.name).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
-    const all = [...players.values()];
-    const no = why => send(ws, { t: 'nope', why });
-    if (!name) return no('Type a name first.');
-    if (all.length >= 12) return no('The game is full. Twelve is the limit.');
-    if (all.some(q => q.name.toLowerCase() === name.toLowerCase())) return no('Someone is already called ' + name + '. Try another name.');
-    if (!ICONS.includes(m.icon) || all.some(q => q.icon === m.icon)) return no('That character was just taken. Pick another.');
-    if (!COLOURS.includes(m.colour) || all.some(q => q.colour === m.colour)) return no('That colour was just taken. Pick another.');
-    const p = { id: crypto.randomBytes(4).toString('hex'), token: crypto.randomBytes(16).toString('hex'), name, icon: m.icon, colour: m.colour, score: 0, gain: 0, got: false, host: false, owner: !players.size, ws: null, stats: awards.blank() };
-    players.set(p.id, p);
-    if (g.order) { g.order.push(p.id); g.queue.push(p.id); }
-    return attach(ws, p);
+    if (settings.devices === 'one' && players.size) return send(ws, { t: 'nope', why: 'This game is being played on one device. Ask whoever has it to switch to Mix.' });
+    const p = newPlayer(m);
+    return typeof p === 'string' ? send(ws, { t: 'nope', why: p }) : attach(ws, p);
   }
   // Closed the page by accident? Anyone who has dropped out can be picked up again from any phone.
   if (m.t === 'claim' && !ws.player) {
     const p = players.get(m.id);
-    if (!p || p.ws) return send(ws, { t: 'nope', why: 'That player is already back in.' });
+    if (!p || p.ws || p.via) return send(ws, { t: 'nope', why: 'That player is already back in.' });
     p.token = crypto.randomBytes(16).toString('hex');
     return attach(ws, p);
   }
   const p = ws.player;
   if (!p) return;
-  const drawing = p.id === g.artist && g.phase === 'draw';
+  const pen = atPen(p), drawing = pen && g.phase === 'draw';
   switch (m.t) {
     case 'pts': return points(p, m);
     case 'undo': if (drawing) { const s = g.strokes.pop(); if (s) g.points -= s.p.length; toAll({ t: 'undo' }, p); } return;
     case 'clear': if (drawing) { g.strokes = []; g.points = 0; toAll({ t: 'canvas', strokes: [] }, p); } return;
-    case 'choose': if (p.id === g.artist) choose(m.i); return;
+    case 'choose': if (pen) choose(m.i); return;
+    case 'ready': if (pen && g.phase === 'pass') startPick(); return;
+    case 'gotit': { const q = pen && shouters().find(x => x.id === m.id); if (q) correct(q, true); return; }
+    case 'nobody': if (pen && g.phase === 'last') endLast(); else if (pen && g.phase === 'steal') reveal(''); return;
+    case 'fix': if (pen) fix(m.id); return;
+    case 'add': {
+      if (g.phase !== 'lobby' || !(settings.devices === 'mix' || (settings.devices === 'one' && p.host))) return;
+      const q = newPlayer(m, p.id);
+      send(ws, typeof q === 'string' ? { t: 'nope', why: q } : { t: 'added' });
+      return push();
+    }
+    case 'drop': { const q = players.get(m.id); if (q && q.via === p.id) removePlayer(q.id); return; }
     case 'done': if (drawing && g.strokes.length) lastCall(); return;
     case 'guess': return guess(p, m.text);
-    case 'next': if (g.phase === 'reveal' && (p.host || p.id === g.artist)) nextTurn(); return;
+    case 'next': if (g.phase === 'reveal' && (p.host || pen)) nextTurn(); return;
     case 'leave': return removePlayer(p.id);
     case 'face': {
       const now = Date.now();
@@ -417,6 +519,13 @@ function handle(ws, m) {
         if ([60, 90, 120].includes(m.draw)) settings.draw = m.draw;
         if (Number.isInteger(m.rounds) && m.rounds >= 1 && m.rounds <= 20) settings.rounds = m.rounds;
         if (typeof m.phrases === 'boolean') settings.phrases = m.phrases;
+        if (typeof m.teams === 'boolean') settings.teams = m.teams;
+        if (['own', 'one', 'mix'].includes(m.devices)) {
+          const all = [...players.values()];
+          if (m.devices === 'own' && all.some(q => q.via)) send(ws, { t: 'nope', why: 'Some people are sharing a device. Remove them first, or use Mix.' });
+          else if (m.devices === 'one' && all.some(q => q !== p && q.via !== p.id)) send(ws, { t: 'nope', why: 'Other phones have already joined. Use Mix, or remove them first.' });
+          else settings.devices = m.devices;
+        }
       }
       return push();
     }
@@ -427,6 +536,8 @@ function handle(ws, m) {
       send(ws, { t: 'saved', n: familyWords.length });
       return push();
     }
+    case 'team': { const q = players.get(m.id); if (q && g.phase === 'lobby') { q.team = 1 - q.team; push(); } return; }
+    case 'shuffle': if (g.phase === 'lobby') { shuffle([...players.values()]).forEach((q, i) => { q.team = i % 2; }); push(); } return;
     case 'remove': if (m.id !== p.id) removePlayer(m.id); return;
     case 'skip': return reveal('Turn skipped');
     case 'end': if (!['lobby', 'final'].includes(g.phase)) finish(); return;

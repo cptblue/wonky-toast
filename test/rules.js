@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { judge, blanks } = require('../rules');
+const { judge, blanks, hintOrder } = require('../rules');
 const t = (g, a, want) => assert.strictEqual(judge(g, a), want, `${g} / ${a}`);
 t('Toaster', 'toaster', 'got'); t('a toster', 'toaster', 'got'); t('toasters!', 'toaster', 'got');
 t('icecream', 'ice cream', 'got'); t('house', 'horse', 'close'); t('boat', 'goat', 'close');
@@ -8,4 +8,7 @@ t('pigeon stealing pasty', 'a pigeon stealing a pasty', 'got'); t('pigeon steali
 t('cow trampoline', 'a cow on a trampoline', 'got'); t('trampoline', 'a cow on a trampoline', 'close');
 t('burnt sausage', 'burnt toast', 'close'); t('Café', 'cafe', 'got'); t('bus', 'buses', 'close');
 assert.strictEqual(blanks('ice cream', new Set([0])), 'i__ _____');
+const h = hintOrder('tall giraffe');
+assert.deepStrictEqual(h.slice(0, 2), [0, 5]); assert.strictEqual(h.length, 5); assert.strictEqual(new Set(h).size, 5); assert(!h.includes(4));
+assert.deepStrictEqual(hintOrder('bee'), [0]); assert.deepStrictEqual(hintOrder('a cow on a hat').slice(0, 5), [0, 2, 6, 9, 11]);
 console.log('rules: all good');

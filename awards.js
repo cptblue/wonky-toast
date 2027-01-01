@@ -6,6 +6,7 @@ const RULES = [
   { title: 'Most frequently burnt', score: s => s.burnt, detail: s => plural(s.burnt, 'drawing', 'drawings') + ' nobody got' },
   { title: 'Fastest thumbs', score: s => (s.fastest ? 1000 - s.fastest : 0), detail: s => 'Got one in ' + plural(s.fastest, 'second', 'seconds') },
   { title: 'Actual artist', score: s => s.understood, detail: s => plural(s.understood, 'person', 'people') + ' understood them' },
+  { title: 'Professional thief', score: s => s.steals, detail: s => 'Stole ' + plural(s.steals, 'answer', 'answers') },
   { title: 'Guess first, think later', score: s => (s.wrong > 2 ? s.wrong : 0), detail: s => plural(s.wrong, 'wrong guess', 'wrong guesses') },
   { title: 'So close, yet so wrong', score: s => s.close, detail: s => 'Nearly had it ' + plural(s.close, 'time', 'times') },
   { title: 'Cutting it fine', score: s => s.late, detail: s => plural(s.late, 'last-chance guess', 'last-chance guesses') },
@@ -18,7 +19,7 @@ const SPARE = [
   ['Kept a seat warm', 'Much appreciated'], ['Still warming up', 'Any minute now'], ['Most likely to be toast', 'Statistically'],
   ['Technically took part', 'It counts'], ['Mystery guest', 'Who was that?'], ['Good sport', 'Said nobody else']
 ];
-const blank = () => ({ wrong: 0, close: 0, late: 0, faces: 0, ink: 0, burnt: 0, understood: 0, fastest: 0, quote: '' });
+const blank = () => ({ wrong: 0, close: 0, late: 0, faces: 0, ink: 0, burnt: 0, understood: 0, fastest: 0, steals: 0, quote: '' });
 
 // people: [{ id, stats }]. Returns { id: { title, detail } }
 function hand(people) {

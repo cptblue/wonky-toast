@@ -5,7 +5,10 @@
 First public release.
 
 - Live drawing on the TV, with guessing and scoring on everyone's phones
+- Play on your own phones, pass one device around, or mix the two
+- Solo, or Team Butter against Team Jam with stealing
 - 2 to 12 players, 12 characters and six TV colours
+- Letter hints while the clock runs down: first letters first
 - Short, longer and double words, plus optional silly phrases and your own family words
 - Pinch to zoom while drawing
 - Scan again to get back in after dropping out
