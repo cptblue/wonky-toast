@@ -12,6 +12,26 @@ A daft drawing-and-guessing party game for your telly and everyone's phones. One
 - Runs entirely on your home network. No accounts, no cloud, no tracking.
 - Twelve characters with opinions, including a toaster, a wheelie bin and an odd sock.
 
+## Just want to play?
+
+No home server and no technical bits needed, just a laptop and a TV.
+
+| Your computer | Download | Tested? |
+| --- | --- | --- |
+| Windows | [Wonky-Toast-Windows.zip](https://github.com/cptblue/wonky-toast/releases/latest/download/Wonky-Toast-Windows.zip) | Yes, on a real PC |
+| Mac with an Apple chip (M1 or newer) | [Wonky-Toast-Mac-Apple-chip.zip](https://github.com/cptblue/wonky-toast/releases/latest/download/Wonky-Toast-Mac-Apple-chip.zip) | **Not yet.** Automatic tests only |
+| Mac with an Intel chip | [Wonky-Toast-Mac-Intel.zip](https://github.com/cptblue/wonky-toast/releases/latest/download/Wonky-Toast-Mac-Intel.zip) | **Not yet.** Automatic tests only |
+
+1. Unzip it and double-click **Wonky Toast**. The game opens in your web browser.
+2. Plug the laptop into the TV, or type the address it shows you into the TV's own browser.
+3. Everyone scans the toast with their phone, on the same Wi-Fi.
+
+Your computer will warn you the first time, because this is a hobby project without a paid certificate. "Read me first" in the zip explains what to click.
+
+**Got a Mac?** Please give it a go and [tell us how it went](https://github.com/cptblue/wonky-toast/issues/new), good or bad. Not sure which chip you have? Click the Apple menu, then About This Mac.
+
+## What it looks like
+
 | Guessing | Nobody got it |
 | --- | --- |
 | ![A drawing in progress on the TV with guesses appearing beside it](docs/drawing.png) | ![Burnt toast with an insult branded into it](docs/burnt.png) |
@@ -21,17 +41,6 @@ A daft drawing-and-guessing party game for your telly and everyone's phones. One
 | Setting up | Passing it round | Drawing | Who got it? |
 | --- | --- | --- | --- |
 | ![The host's phone, choosing devices and teams](docs/phone-setup.png) | ![A phone saying who to pass it to](docs/phone-pass.png) | ![The drawing screen on a phone](docs/phone-draw.png) | ![Tapping whoever shouted the answer first](docs/phone-who.png) |
-
-## Just want to play?
-
-No home server and no technical bits needed, just a laptop and a TV.
-
-1. Download the zip for Windows or Mac from the [Releases page](https://github.com/cptblue/wonky-toast/releases).
-2. Unzip it and double-click **Wonky Toast**. The game opens in your web browser.
-3. Plug the laptop into the TV, or type the address it shows you into the TV's own browser.
-4. Everyone scans the toast.
-
-Your computer will warn you the first time, because this is a hobby project without a paid certificate. "Read me first" in the zip explains what to click.
 
 ## Install it on a home server
 
