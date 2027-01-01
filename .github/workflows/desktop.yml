@@ -1,4 +1,4 @@
-# Builds the double-click downloads for Windows and Mac, and tests each one on a real machine.
+# Builds the downloads for Windows, Mac, Linux and Raspberry Pi, and tests each one on a real machine.
 # Runs when the packaging changes, by hand from the Actions tab, or when a version tag such as v1.0.0 is pushed.
 # A tag also puts the downloads on the Releases page.
 name: Downloads
@@ -22,6 +22,8 @@ jobs:
           - { os: windows-latest, name: Wonky-Toast-Windows }
           - { os: macos-latest, name: Wonky-Toast-Mac-Apple-chip }
           - { os: macos-15-intel, name: Wonky-Toast-Mac-Intel }
+          - { os: ubuntu-latest, name: Wonky-Toast-Linux }
+          - { os: ubuntu-24.04-arm, name: Wonky-Toast-Raspberry-Pi }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -42,10 +44,15 @@ jobs:
       - name: Zip (Mac)
         if: runner.os == 'macOS'
         run: cd build && zip "../${{ matrix.name }}.zip" "Wonky Toast" "Read me first.txt" "Licences.txt"
+      - name: Pack (Linux)
+        if: runner.os == 'Linux'
+        run: tar czf "${{ matrix.name }}.tar.gz" -C build wonky-toast "Read me first.txt" Licences.txt
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
-          path: ${{ matrix.name }}.zip
+          path: |
+            ${{ matrix.name }}.zip
+            ${{ matrix.name }}.tar.gz
           retention-days: 14
 
   release:
@@ -62,7 +69,7 @@ jobs:
         run: |
           # A release made on the GitHub website already exists by now. A tag pushed from a computer has none yet.
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Wonky Toast $GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" *.zip --clobber
+          gh release upload "$GITHUB_REF_NAME" *.zip *.tar.gz --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

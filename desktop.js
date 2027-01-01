@@ -1,4 +1,4 @@
-// Lets the same server run as a double-click download for Windows and Mac (see desktop/build.js).
+// Lets the same server run as a download for Windows, Mac, Linux and Raspberry Pi (see desktop/build.js).
 // In an ordinary install, or in Docker, most of this does nothing.
 const fs = require('fs');
 const os = require('os');

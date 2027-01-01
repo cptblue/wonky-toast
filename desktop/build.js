@@ -1,10 +1,10 @@
 // Packs the game and Node.js into one file that runs without installing anything.
 // Needs Node 26 or newer:  npm ci, then  npm run desktop
-// It builds for whatever computer it runs on. GitHub does Windows and Mac: see .github/workflows/desktop.yml
+// It builds for whatever computer it runs on. GitHub does Windows, Mac, Linux and Raspberry Pi: see .github/workflows/desktop.yml
 const fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..'), work = path.join(root, 'build'), win = process.platform === 'win32', mac = process.platform === 'darwin';
-const out = path.join(work, win ? 'Wonky Toast.exe' : 'Wonky Toast');
+const out = path.join(work, win ? 'Wonky Toast.exe' : mac ? 'Wonky Toast' : 'wonky-toast');
 
 fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(work, { recursive: true });
@@ -38,5 +38,5 @@ for (const p of ['ws', 'qrcode', 'dijkstrajs', 'pngjs']) for (const f of ['LICEN
 const nodeLicence = ['LICENSE', '../LICENSE'].map(f => path.resolve(path.dirname(process.execPath), f)).find(f => fs.existsSync(f));
 if (nodeLicence) licences.push(['Node.js', nodeLicence]); else if (process.env.CI) throw new Error('Node.js licence not found');
 fs.writeFileSync(path.join(work, 'Licences.txt'), licences.map(([n, f]) => '===== ' + n + ' =====\n\n' + fs.readFileSync(f, 'utf8').trim() + '\n').join('\n\n'));
-fs.copyFileSync(path.join(__dirname, win ? 'read-me-windows.txt' : 'read-me-mac.txt'), path.join(work, 'Read me first.txt'));
+fs.copyFileSync(path.join(__dirname, win ? 'read-me-windows.txt' : mac ? 'read-me-mac.txt' : 'read-me-linux.txt'), path.join(work, 'Read me first.txt'));
 console.log('Built ' + out + ', ' + Math.round(fs.statSync(out).size / 1048576) + ' MB');

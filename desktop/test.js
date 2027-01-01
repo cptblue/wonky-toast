@@ -1,7 +1,7 @@
 // Runs the built download the way a person would, then plays with it: pages, joining, saved words, opening it twice.
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const { spawn } = require('child_process'), WebSocket = require('ws');
-const exe = path.join(__dirname, '..', 'build', process.platform === 'win32' ? 'Wonky Toast.exe' : 'Wonky Toast');
+const exe = path.join(__dirname, '..', 'build', { win32: 'Wonky Toast.exe', darwin: 'Wonky Toast' }[process.platform] || 'wonky-toast');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'toast-')), env = { ...process.env, NO_BROWSER: '1', DATA_DIR: home };
 const opened = []; process.on('exit', () => opened.forEach(p => p.kill())); // never leave one running
 const sleep = ms => new Promise(r => setTimeout(r, ms));

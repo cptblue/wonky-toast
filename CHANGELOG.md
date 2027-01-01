@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (January 2027)
+
+- Downloads for Linux and Raspberry Pi. The game itself hasn't changed
+
 ## 1.0.0 (January 2027)
 
 First public release.

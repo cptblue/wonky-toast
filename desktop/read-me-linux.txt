@@ -1,0 +1,29 @@
+WONKY TOAST FOR LINUX AND RASPBERRY PI
+
+START IT
+
+Open a terminal in this folder and run:
+
+    ./wonky-toast
+
+Run it from a terminal, not by double-clicking, so that you can see the
+address and stop it with Ctrl+C.
+
+On a Raspberry Pi you need the 64-bit version of Raspberry Pi OS.
+
+HOW TO PLAY
+
+1. The game opens in your web browser. That page is for the TV.
+   No screen on this computer? Type the address shown in the terminal into
+   the TV's own web browser.
+2. Click the page once for sound and full screen.
+3. Everyone scans the toast with their phone. They need to be on the same
+   network as this computer, and not the guest Wi-Fi.
+
+PHONES CAN'T JOIN?
+
+Check your firewall allows port 4242. With ufw:
+
+    sudo ufw allow 4242/tcp
+
+The code is free and open: https://github.com/cptblue/wonky-toast
