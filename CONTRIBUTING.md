@@ -4,7 +4,7 @@ This is a fun project, looked after in spare time. Replies may be slow, and fork
 
 ## Found a bug?
 
-Open an issue and say what TV or browser you were using, what you did and what happened. A photo of the screen helps. If it's a security problem, please use "Report a vulnerability" on the Security tab if it's there, or open an issue asking for a private way to get in touch.
+Open an issue and say what TV or browser you were using, what you did and what happened. A photo of the screen helps. For security problems, see [SECURITY.md](SECURITY.md) instead.
 
 ## Want to change something?
 

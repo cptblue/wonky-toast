@@ -109,7 +109,9 @@
     if (screen !== 'draw') return;
     e.preventDefault(); $('tip').style.display = 'none';
     try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // The first finger down means no others are, so forget any the phone never told us had lifted
+    if (e.isPrimary) { for (const [id, f] of fingers) if (f.type === e.pointerType) { fingers.delete(id); if (id === pen) { pen = null; flush(); } } if (!fingers.size) pinch = null; }
+    fingers.set(e.pointerId, { type: e.pointerType, x: e.clientX, y: e.clientY });
     if (fingers.size === 2) { if (strokeLen < 60) dropStroke(); else { pen = null; flush(); } pinch = Object.assign(spread(), { k: zoom.k, zx: zoom.x, zy: zoom.y }); return; }
     if (fingers.size > 2 || pinch || pen !== null) return;
     flush(); pen = e.pointerId; strokeLen = 0; buffer = []; starting = true; add(e);
@@ -206,12 +208,22 @@
   setInterval(tick, 250);
   ['touchend', 'click'].forEach(n => document.addEventListener(n, () => window.Sfx.unlock(), { passive: true }));
 
+  // Wi-Fi can die, or a phone can sleep, without the line closing. Keep asking if the server is still there.
+  let heard = 0;
+  function check() {
+    if (stopped || !ws || ws.readyState !== 1) return;
+    if (Date.now() - heard < 12000) return send({ t: 'ping' });
+    ws.onmessage = ws.onclose = null; ws.close(); ws = null;
+    document.body.classList.add('lost'); connect();
+  }
+  setInterval(check, 4000);
   function connect() {
     if (stopped || (ws && ws.readyState < 2)) return;
     const sock = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-    sock.onopen = () => { document.body.classList.remove('lost'); send({ t: 'hello', token }); };
+    sock.onopen = () => { heard = Date.now(); document.body.classList.remove('lost'); send({ t: 'hello', token }); };
     sock.onclose = () => { if (sock !== ws || stopped) return; document.body.classList.add('lost'); setTimeout(connect, 1000); };
     sock.onmessage = e => {
+      heard = Date.now();
       const m = JSON.parse(e.data);
       if (m.t === 'state') { S = m; endsAt = Date.now() + m.left; paint(); }
       if (m.t === 'you') { token = m.token; store.set('toast-token', token); }
@@ -226,7 +238,7 @@
     };
   }
   // Phones drop the line when they lock, so come straight back when they wake.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); connect(); } });
   addEventListener('pageshow', connect);
   connect();
 })();

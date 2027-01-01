@@ -2,7 +2,8 @@
 const { spawn } = require('child_process'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const WebSocket = require('ws');
 const PORT = 4399, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'toast-'));
-const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, SPEED: '40', DATA_DIR: dir }, stdio: ['ignore', 'pipe', 'inherit'] });
+const boot = () => spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, SPEED: '40', DATA_DIR: dir }, stdio: ['ignore', 'pipe', 'inherit'] });
+let srv = boot();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, what) => { for (let i = 0; i < 400; i++) { if (f()) return; await sleep(10); } throw new Error('Timed out: ' + what); };
 function client(first) {
@@ -28,11 +29,24 @@ const ICONS = ['toaster', 'teabag', 'sock'], COL = ['#FF5C8A', '#FF7A3D', '#FFC9
   const cheek = client({ t: 'hello' }); await until(() => cheek.s, 'cheek'); cheek.send({ t: 'claim', id: ps[1].s.me }); await until(() => cheek.msgs.some(m => m.t === 'nope'), 'cannot claim someone who is playing'); cheek.ws.close();
   ps[0] = client({ t: 'hello' }); await until(() => ps[0].s, 'blank phone'); ps[0].send({ t: 'claim', id: lostId }); await until(() => ps[0].s.me === lostId, 'claimed');
   assert(tv.s.players.find(p => p.id === lostId).host, 'host gets the job back');
+  // two phones race to pick up the same player: only one may win
+  const raced = ps[2].s.me; ps[2].ws.close(); await until(() => !tv.s.players.find(p => p.id === raced).on, 'racer away');
+  const r1 = client({ t: 'hello' }), r2 = client({ t: 'hello' }); await until(() => r1.s && r2.s, 'racers ready');
+  r1.send({ t: 'claim', id: raced }); r2.send({ t: 'claim', id: raced }); await until(() => [r1, r2].some(r => r.s.me) && [r1, r2].some(r => r.msgs.some(m => m.t === 'nope')), 'one wins, one is told no');
+  ps[2] = r1.s.me ? r1 : r2; (r1.s.me ? r2 : r1).ws.close();
+  // other websites are turned away, our own pages are not
+  const knock = headers => new Promise(r => { const w = new WebSocket('ws://localhost:' + PORT, { headers }); w.on('open', () => { w.close(); r(true); }); w.on('error', () => r(false)); });
+  assert.strictEqual(await knock({ origin: 'http://evil.example' }), false, 'other website refused');
+  assert.strictEqual(await knock({ origin: 'null' }), false, 'page with no address refused');
+  assert.strictEqual(await knock({ origin: 'http://localhost:' + PORT }), true, 'own page allowed');
+  assert.strictEqual(await knock({ origin: 'https://toast.example', 'x-forwarded-host': 'toast.example' }), true, 'reverse proxy allowed');
+  ps[0].send({ t: 'words', text: 'wobbly uncle\nbig shed' }); await until(() => ps[0].msgs.some(m => m.t === 'saved' && m.n === 2), 'family words saved');
   // turn 1: normal, with the artist dropping out and coming back
   await until(() => tv.s.phase === 'pick', 'pick'); let a = art();
   assert(!tv.s.choices && ps.filter(p => p !== a).every(p => !p.s.choices), 'choices stay private');
   a.send({ t: 'choose', i: 0 }); await until(() => a.s.phase === 'draw' && tv.s.phase === 'draw', 'draw');
   const word = a.s.word; assert(word && !tv.s.word && ps.filter(p => p !== a).every(p => !p.s.word), 'word stays secret');
+  a.send({ t: 'pts', start: true, c: '#FF3344', w: 20, p: [] }); await sleep(40); assert(!tv.msgs.some(m => m.t === 'pts'), 'empty strokes ignored');
   a.send({ t: 'pts', start: true, c: '#FF3344', w: 20, p: [1, 2, 3000, -4] }); await until(() => tv.msgs.some(m => m.t === 'pts'), 'strokes reach the telly');
   assert.deepStrictEqual(tv.msgs.find(m => m.t === 'pts').p, [1, 2, 1000, 0]);
   a.ws.close(); const back = client({ t: 'hello', token: a.token }); ps[ps.indexOf(a)] = back;
@@ -51,5 +65,10 @@ const ICONS = ['toaster', 'teabag', 'sock'], COL = ['#FF5C8A', '#FF7A3D', '#FFC9
   a = art(); a.ws.close(); await until(() => tv.s.phase === 'final', 'finishes without them');
   await until(() => tv.msgs.some(m => m.t === 'gallery' && m.items.length === 1), 'gallery');
   tv.ws.send('rubbish'); tv.ws.send('null'); tv.ws.send('{"t":"set"}'); await sleep(50); assert.strictEqual(srv.exitCode, null, 'still running');
+  // family words survive a restart
+  await new Promise(r => { srv.once('exit', r); srv.kill(); });
+  srv = boot(); await new Promise(r => srv.stdout.once('data', r));
+  const host = client({ t: 'hello' }); await until(() => host.s, 'after restart'); host.send({ t: 'join', name: 'Again', icon: 'egg', colour: '#2FCB7A' });
+  await until(() => host.s.me, 'rejoin'); assert.deepStrictEqual(host.s.familyWords, ['wobbly uncle', 'big shed'], 'family words kept');
   console.log('game: all good'); srv.kill(); process.exit(0);
 })().catch(e => { console.error(e); srv.kill(); process.exit(1); });

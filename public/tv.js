@@ -143,12 +143,19 @@
   }
   setInterval(tick, 200);
 
-  var ws;
+  // Wi-Fi can die without telling anyone, so keep asking if the server is still there.
+  var ws, heard = 0;
+  setInterval(function () {
+    if (!ws || ws.readyState !== 1) return;
+    if (Date.now() - heard < 12000) return ws.send('{"t":"ping"}');
+    ws.onmessage = ws.onclose = null; ws.close(); document.body.classList.add('lost'); connect();
+  }, 4000);
   function connect() {
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-    ws.onopen = function () { document.body.classList.remove('lost'); ws.send('{"t":"tv"}'); };
+    ws.onopen = function () { heard = Date.now(); document.body.classList.remove('lost'); ws.send('{"t":"tv"}'); };
     ws.onclose = function () { document.body.classList.add('lost'); setTimeout(connect, 1500); };
     ws.onmessage = function (e) {
+      heard = Date.now();
       var m = JSON.parse(e.data);
       if (m.t === 'state') { S = m; endsAt = Date.now() + m.left; paint(); }
       if (m.t === 'canvas') pad.load(m.strokes);

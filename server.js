@@ -75,7 +75,7 @@ const tvs = new Set();     // TV sockets
 const lurkers = new Set(); // phones that haven't joined yet
 const settings = { last: 60, draw: 90, rounds: 3, theme: 'jam', phrases: false, sound: 2 };
 let familyWords = [];
-try { familyWords = cleanWords(fs.readFileSync(WORD_FILE, 'utf8')); } catch (e) { /* none yet */ }
+try { familyWords = cleanWords(fs.readFileSync(WORD_FILE, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') console.error('Could not load family words:', e.message); }
 
 const fresh = () => ({
   phase: 'lobby', round: 0, queue: [], artist: null, word: null, level: null, choices: [],
@@ -85,12 +85,13 @@ let g = fresh();
 let used = new Set();
 let lastBurn = '', timer = null, hintTimer = null, seq = 0;
 
+// Messages can contain anything. This is a function, not a const, because the family words load before this line runs.
+function str(v) { return typeof v === 'string' ? v : ''; }
 function cleanWords(text) {
   const seen = new Set();
   return str(text).split(/\r?\n/).map(w => w.trim().replace(/\s+/g, ' ').slice(0, 50))
     .filter(w => norm(w) && !seen.has(norm(w)) && seen.add(norm(w))).slice(0, 300);
 }
-const str = v => (typeof v === 'string' ? v : ''); // messages can contain anything
 const live = () => [...players.values()].filter(p => p.ws);
 const guessers = () => live().filter(p => p.id !== g.artist);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -280,10 +281,11 @@ function gone(p) {
 /* ---------- drawing ---------- */
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 function points(p, m) {
-  if (p.id !== g.artist || g.phase !== 'draw' || !Array.isArray(m.p) || m.p.length > 2000 || g.points > 150000) return;
+  if (p.id !== g.artist || g.phase !== 'draw' || !Array.isArray(m.p) || m.p.length < 2 || m.p.length > 2000 || g.points > 150000) return;
   const pts = m.p.slice(0, m.p.length - (m.p.length % 2)).map(v => num(v, 0, 1000));
   let s = g.strokes[g.strokes.length - 1];
   if (m.start || !s) {
+    if (g.strokes.length >= 3000) return;
     s = { c: /^#[0-9a-f]{6}$/i.test(m.c) ? m.c : '#2A1238', w: num(m.w, 2, 90), e: !!m.e, p: [] };
     g.strokes.push(s);
   }
@@ -292,7 +294,20 @@ function points(p, m) {
 }
 
 /* ---------- connections ---------- */
-const wss = new WebSocketServer({ server, maxPayload: 64 * 1024 });
+// Browsers say which site a connection comes from. Only accept our own pages, so that some other
+// website open on a phone at home can't join in. Anything without an Origin isn't a browser.
+function ours(req) {
+  const from = req.headers.origin;
+  if (!from) return true;
+  let host;
+  try { host = new URL(from).host; } catch (e) { return false; }
+  const allowed = [req.headers.host, req.headers['x-forwarded-host']];
+  try { allowed.push(new URL(process.env.PUBLIC_URL).host); } catch (e) { /* not set */ }
+  if (allowed.some(h => h && h.toLowerCase() === host.toLowerCase())) return true;
+  console.error('Refused a connection from ' + host.slice(0, 80) + '. If that is your own address, set PUBLIC_URL.');
+  return false;
+}
+const wss = new WebSocketServer({ server, maxPayload: 64 * 1024, verifyClient: info => ours(info.req) });
 wss.on('connection', ws => {
   if (wss.clients.size > MAX_CONNECTIONS) return ws.close(1013, 'Too many connections');
   ws.alive = true;
@@ -326,6 +341,7 @@ function attach(ws, p) {
 }
 
 function handle(ws, m) {
+  if (m.t === 'ping') return send(ws, { t: 'pong' });
   if (m.t === 'tv') {
     tvs.add(ws);
     send(ws, view(null)); send(ws, { t: 'canvas', strokes: g.strokes });
@@ -364,7 +380,7 @@ function handle(ws, m) {
   const drawing = p.id === g.artist && g.phase === 'draw';
   switch (m.t) {
     case 'pts': return points(p, m);
-    case 'undo': if (drawing) { g.strokes.pop(); toAll({ t: 'undo' }, p); } return;
+    case 'undo': if (drawing) { const s = g.strokes.pop(); if (s) g.points -= s.p.length; toAll({ t: 'undo' }, p); } return;
     case 'clear': if (drawing) { g.strokes = []; g.points = 0; toAll({ t: 'canvas', strokes: [] }, p); } return;
     case 'choose': if (p.id === g.artist) choose(m.i); return;
     case 'done': if (drawing && g.strokes.length) lastCall(); return;

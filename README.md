@@ -55,7 +55,7 @@ Guessing while the pen is moving earns the word's points plus up to 100 for spee
 - **Phones can't load the page:** they need to be on the same network as the server. Guest Wi-Fi usually blocks this. Check the server's firewall allows port 4242.
 - **The QR code says localhost or won't load:** open the TV page using the server's network address, not `localhost`.
 - **Port 4242 is taken:** start it with `PORT=5000 docker compose up -d --build` and use 5000 instead.
-- **Behind a reverse proxy:** pass WebSockets through and set `PUBLIC_URL` in `docker-compose.yml`.
+- **Behind a reverse proxy:** pass WebSockets through and set `PUBLIC_URL` in `docker-compose.yml`. Without it, the game may refuse connections as coming from another website.
 
 There is no password, so anyone who can reach the address can join. It is made for a home network, not the open internet.
 

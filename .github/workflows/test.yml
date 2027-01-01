@@ -26,6 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: npm ci
       - run: docker compose up -d --build --wait --wait-timeout 90
       - run: curl --fail --silent --output /dev/null http://localhost:4242/tv
+      - run: node test/docker.js save
+      - run: docker compose restart && sleep 3
+      - run: node test/docker.js check
       - run: docker compose down
