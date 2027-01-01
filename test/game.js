@@ -64,6 +64,8 @@ const ICONS = ['toaster', 'teabag', 'sock'], COL = ['#FF5C8A', '#FF7A3D', '#FFC9
   const second = tv.s.artist; await until(() => tv.s.phase === 'pick' && tv.s.artist !== second, 'third turn');
   a = art(); a.ws.close(); await until(() => tv.s.phase === 'final', 'finishes without them');
   await until(() => tv.msgs.some(m => m.t === 'gallery' && m.items.length === 1), 'gallery');
+  const given = tv.s.players.map(p => tv.s.awards[p.id].title);
+  assert.strictEqual(new Set(given).size, tv.s.players.length, 'everyone gets their own award');
   tv.ws.send('rubbish'); tv.ws.send('null'); tv.ws.send('{"t":"set"}'); await sleep(50); assert.strictEqual(srv.exitCode, null, 'still running');
   // family words survive a restart
   await new Promise(r => { srv.once('exit', r); srv.kill(); });

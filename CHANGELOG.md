@@ -9,4 +9,5 @@ First public release.
 - Short, longer and double words, plus optional silly phrases and your own family words
 - Pinch to zoom while drawing
 - Scan again to get back in after dropping out
+- Silly awards for everyone at the end
 - Sound effects, countdown and burnt toast

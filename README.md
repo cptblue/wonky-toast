@@ -41,6 +41,8 @@ Any screen works as the TV: a laptop plugged into one is fine.
 3. When they tap Done, or run out of drawing time, the last-chance countdown starts. Two hint letters appear along the way.
 4. The answer is revealed, along with the wrong guesses.
 
+After the last round, the winner is crowned, the drawings go on show and everyone gets a silly award.
+
 Guessing while the pen is moving earns the word's points plus up to 100 for speed. In the last-chance countdown it earns half the word's points plus up to 50. The artist earns half the word's points for each person who gets it.
 
 ## Tips
@@ -75,6 +77,7 @@ Fork it, change it, do what you like with it.
 | File | What's in it |
 | --- | --- |
 | `words.js` | The built-in words, laid out as packs |
+| `awards.js` | The end-of-game awards |
 | `public/characters.js` | Characters, expressions and TV colours |
 | `public/sounds.js` | Every sound effect, made in code |
 | `public/tv.*` | The TV page. Keep the code old-fashioned, as TV browsers can be years behind |

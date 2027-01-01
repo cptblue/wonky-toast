@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
 const WORDS = require('./words');
+const awards = require('./awards');
 const { judge, blanks, norm } = require('./rules');
 
 const PORT = Number(process.env.PORT || 4242);
@@ -79,7 +80,7 @@ try { familyWords = cleanWords(fs.readFileSync(WORD_FILE, 'utf8')); } catch (e) 
 
 const fresh = () => ({
   phase: 'lobby', round: 0, queue: [], artist: null, word: null, level: null, choices: [],
-  strokes: [], points: 0, shown: new Set(), feed: [], wrong: [], deadline: 0, total: 0, gallery: [], note: '', burnt: ''
+  strokes: [], points: 0, shown: new Set(), feed: [], wrong: [], deadline: 0, total: 0, gallery: [], note: '', burnt: '', awards: {}
 });
 let g = fresh();
 let used = new Set();
@@ -110,6 +111,7 @@ function view(p) {
     players: [...players.values()].map(q => ({ id: q.id, name: q.name, icon: q.icon, colour: q.colour, score: q.score, gain: q.gain, got: q.got, on: !!q.ws, host: q.host })),
     blanks: g.word ? blanks(g.word, g.shown) : '', level: g.level
   };
+  if (g.phase === 'final') s.awards = g.awards;
   if (open) { s.word = g.word; s.wrong = g.wrong.slice(-5); s.burnt = g.burnt; }
   if (p) {
     s.me = p.id;
@@ -143,7 +145,7 @@ function choicesFor() {
 
 function start() {
   if (live().length < 2) return;
-  for (const p of players.values()) { p.score = 0; p.gain = 0; p.got = false; }
+  for (const p of players.values()) { p.score = 0; p.gain = 0; p.got = false; p.stats = awards.blank(); }
   g = fresh();
   g.round = 1;
   g.order = shuffle([...players.keys()]);
@@ -200,6 +202,7 @@ function reveal(note) {
   if (!note && g.word && ![...players.values()].some(p => p.got)) {
     const pool = BURNS.filter(b => b !== lastBurn);
     g.burnt = lastBurn = pool[crypto.randomInt(pool.length)];
+    if (players.has(g.artist)) players.get(g.artist).stats.burnt++;
   }
   if (g.word && g.strokes.length) g.gallery.push({ word: g.word, artist: (players.get(g.artist) || {}).name || '', strokes: g.strokes });
   clock(REVEAL_MS, nextTurn);
@@ -208,6 +211,7 @@ function reveal(note) {
 function finish() {
   clearTimeout(hintTimer);
   g.phase = 'final'; g.artist = null; g.word = null;
+  g.awards = awards.hand([...players.values()]);
   clock(0);
   for (const ws of tvs) send(ws, { t: 'gallery', items: g.gallery });
   push();
@@ -235,8 +239,14 @@ function guess(p, text) {
     const pts = Math.round((g.phase === 'draw' ? base + 100 * frac : base / 2 + 50 * frac) / 5) * 5;
     p.got = true; p.gain += pts; p.score += pts;
     const a = players.get(g.artist);
-    if (a) { a.gain += base / 2; a.score += base / 2; }
-  } else if (verdict === 'wrong') g.wrong.push({ id: p.id, text });
+    if (a) { a.gain += base / 2; a.score += base / 2; a.stats.understood++; }
+    if (g.phase === 'last') p.stats.late++;
+    else { const took = Math.max(1, Math.round((1 - frac) * g.total / 1000)); if (!p.stats.fastest || took < p.stats.fastest) p.stats.fastest = took; }
+  } else if (verdict === 'wrong') {
+    g.wrong.push({ id: p.id, text });
+    p.stats.wrong++;
+    if (text.length > p.stats.quote.length) p.stats.quote = text;
+  } else p.stats.close++;
   g.feed.push({ n: ++seq, id: p.id, kind: verdict, text: verdict === 'wrong' ? text : '' });
   g.feed = g.feed.slice(-6);
   send(p.ws, { t: 'verdict', kind: verdict, text });
@@ -289,7 +299,7 @@ function points(p, m) {
     s = { c: /^#[0-9a-f]{6}$/i.test(m.c) ? m.c : '#2A1238', w: num(m.w, 2, 90), e: !!m.e, p: [] };
     g.strokes.push(s);
   }
-  s.p.push(...pts); g.points += pts.length;
+  s.p.push(...pts); g.points += pts.length; p.stats.ink += pts.length;
   toAll({ t: 'pts', start: !!m.start, c: s.c, w: s.w, e: s.e, p: pts }, p);
 }
 
@@ -363,7 +373,7 @@ function handle(ws, m) {
     if (all.some(q => q.name.toLowerCase() === name.toLowerCase())) return no('Someone is already called ' + name + '. Try another name.');
     if (!ICONS.includes(m.icon) || all.some(q => q.icon === m.icon)) return no('That character was just taken. Pick another.');
     if (!COLOURS.includes(m.colour) || all.some(q => q.colour === m.colour)) return no('That colour was just taken. Pick another.');
-    const p = { id: crypto.randomBytes(4).toString('hex'), token: crypto.randomBytes(16).toString('hex'), name, icon: m.icon, colour: m.colour, score: 0, gain: 0, got: false, host: false, owner: !players.size, ws: null };
+    const p = { id: crypto.randomBytes(4).toString('hex'), token: crypto.randomBytes(16).toString('hex'), name, icon: m.icon, colour: m.colour, score: 0, gain: 0, got: false, host: false, owner: !players.size, ws: null, stats: awards.blank() };
     players.set(p.id, p);
     if (g.order) { g.order.push(p.id); g.queue.push(p.id); }
     return attach(ws, p);
@@ -391,6 +401,7 @@ function handle(ws, m) {
       const now = Date.now();
       if (now - (p.lastFace || 0) < 250) return;
       p.lastFace = now;
+      if (g.phase !== 'lobby') p.stats.faces++;
       for (const tv of tvs) send(tv, { t: 'face', id: p.id });
       return;
     }

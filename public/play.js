@@ -194,6 +194,9 @@
       if (P === 'draw' || P === 'last') { big = mine ? 'Pen down. Look innocent.' : `You got it! ${S.word}`; sub = mine ? 'Watch the telly and try not to help.' : `That’s ${me.gain} points. No telling.`; }
       if (P === 'reveal') { big = me.gain ? `+${me.gain} points` : S.burnt || 'Nothing that time'; sub = S.word ? `It was ${S.word}.` : S.note; if (me.host || mine) btn = 'Next turn'; }
       if (P === 'final') { big = rank ? `You came ${['', '2nd', '3rd'][rank] || rank + 1 + 'th'}` : 'You won! You absolute crumpet.'; sub = `${me.score} points`; if (me.host) btn = 'Play again'; }
+      const won = P === 'final' && S.awards && S.awards[me.id];
+      $('award').style.display = won ? '' : 'none';
+      if (won) { $('award').querySelector('strong').textContent = won.title; $('award').querySelector('p').textContent = won.detail; }
       $('idleline').textContent = big; $('idlesub').textContent = sub; $('next').style.display = btn ? '' : 'none'; $('next').textContent = btn;
     }
     tick();

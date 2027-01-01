@@ -118,9 +118,10 @@
     var top = S.players.slice().sort(function (a, b) { return b.score - a.score; });
     if (!top.length) return;
     var best = top.filter(function (p) { return p.score === top[0].score; }), draw = best.length > 1, rest = top.slice(1);
-    $('podium').className = top.length > 7 ? 'full' : '';
-    $('podium').innerHTML = '<h2>' + (draw ? 'It’s a draw!' : esc(top[0].name) + ' is the toast of the town') + '</h2><div class="first">' + T.character(top[0].icon, top[0].colour, 'love') + '<p>' + (draw ? best.map(function (p) { return esc(p.name); }).join(' & ') + '<br>' : '') + top[0].score + ' points</p></div><ol>' +
-      rest.map(function (p, i) { return '<li>' + T.character(p.icon, p.colour, i === rest.length - 1 && rest.length > 1 ? 'dead' : 'happy') + esc(p.name) + '<b>' + p.score + '</b></li>'; }).join('') + '</ol>';
+    $('podium').className = top.length > 5 ? 'full' : '';
+    function award(p) { var a = (S.awards || {})[p.id]; return a ? '<em>' + esc(a.title) + '</em><small>' + esc(a.detail) + '</small>' : ''; }
+    $('podium').innerHTML = '<h2>' + (draw ? 'It’s a draw!' : esc(top[0].name) + ' is the toast of the town') + '</h2><div class="first">' + T.character(top[0].icon, top[0].colour, 'love') + '<p>' + (draw ? best.map(function (p) { return esc(p.name); }).join(' & ') + '<br>' : '') + top[0].score + ' points' + award(top[0]) + '</p></div><ol>' +
+      rest.map(function (p, i) { return '<li>' + T.character(p.icon, p.colour, i === rest.length - 1 && rest.length > 1 ? 'dead' : 'happy') + '<div><span>' + esc(p.name) + '<b>' + p.score + '</b></span>' + award(p) + '</div></li>'; }).join('') + '</ol>';
   }
   function gallery(list) {
     items = list || []; shownItem = 0; clearInterval(galleryTimer);
